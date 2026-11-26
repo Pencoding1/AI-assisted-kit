@@ -148,7 +148,7 @@ flowchart TD
     *   `core/providers/`: Các module Python Phase 0 độc lập (`tts/`, `image/`, `audio/`).
     *   `core/compiler/`: `timeline_compiler.py` biên dịch `spec.yaml` + `alignment.json` + `assets_manifest.yaml` → `timeline.json`.
     *   `core/manim/`: `base_config.py` và `cache_runner.py`.
-    *   `core/remotion/`: Lớp hiển thị Remotion mỏng gồm `remotion.config.ts`, `src/index.ts`, `src/draftIndex.ts`, `src/Root.tsx`, `src/MasterVideo.tsx`, `src/SafeZoneHud.tsx`, `src/fonts.ts`, `src/skillRegistry.ts`. Liên kết `core/remotion/public/media` là **Windows NTFS Directory Junction** trỏ tới `$MEDIA_STORE_ROOT` (được đưa vào `.gitignore`).
+    *   `core/remotion/`: Lớp hiển thị Remotion mỏng gồm `src/index.ts`, `src/draftIndex.ts`, `src/Root.tsx`, `src/MasterVideo.tsx`, `src/SafeZoneHud.tsx`, `src/fonts.ts`, `src/skillRegistry.ts` (`remotion.config.ts` đặt ở gốc repo). Liên kết `core/remotion/public/media` là **Windows NTFS Directory Junction** trỏ tới `$MEDIA_STORE_ROOT` (được đưa vào `.gitignore`).
     *   `core/scripts/`: `doctor.py`, `sync_registry.py`, `extract_ref_cues.py`, `render_pipeline.py`.
     *   `skills/_drafts/<style_id>/` và `skills/<style_id>/v<N>/`: Vùng thử nghiệm (kèm `iterations.jsonl`) tách biệt với kho Style Skill đã phát hành bất biến.
     *   `projects/<video_id>/`: Gồm **2 tệp đặc tả do người dùng/Agent biên soạn** (`spec.yaml`, `meta.yaml`) và **3 tệp trạng thái/biên dịch tự sinh** (`state.yaml`, `assets_manifest.yaml`, `timeline.json`).
@@ -269,7 +269,7 @@ flowchart TD
 | **Lỗi font tiếng Việt / `dvisvgm` / kênh alpha VP9 của Manim trên Windows** | Mất dấu tiếng Việt (`ế/ộ/ử/ặ`), lỗi biên dịch LaTeX hoặc mất nền trong suốt. | Đóng gói `@fontsource/be-vietnam-pro` + `Inter` cho Remotion và tệp `.ttf` cho `XeLaTeX`; `doctor.py` chạy biên dịch thử 1 chuỗi tiếng Việt thật; mặc định cảnh Manim nền tối dùng `.mp4` thường, chỉ bật `-t --format=webm` + `<OffthreadVideo transparent />` khi cần đè lớp. |
 | **OpenCV (`extract_ref_cues.py`) trôi tâm neo trên video mẫu phức tạp** | Tọa độ `anchor: {x, y, scale}` cho `match-cut` bị lệch giữa các cảnh. | Không tự dò mù toàn khung: người dùng/Agent chỉ định vùng ROI ở khung đầu tiên; xuất ảnh kiểm tra để chỉnh tay trực tiếp trên tham số Zod nếu cần. |
 | **Lỗi khóa tệp `EPERM`/`EBUSY` trên Windows khi ghi đè `.mp4` đang mở** | Quá trình render `DRAFT`/`FINAL` thất bại ở bước ghi tệp cuối. | Ghi ra tệp tạm `.tmp.mp4` trước khi đổi tên; nếu tệp đích đang bị tiến trình khác khóa, tự động lưu sang tên có hậu tố timestamp thay vì xóa hoặc làm mất kết quả render. |
-| **Phình dung lượng thư mục cache `$MEDIA_STORE_ROOT/cache/`** | Đầy ổ đĩa `E:` sau nhiều tập render `1080x1920`. | Gắn lệnh dọn cache cũ theo tuổi/dung lượng (`clean:cache`) giữ lại tối thiểu các tài nguyên của tập đang mở. |
+| **Phình dung lượng thư mục cache `$MEDIA_STORE_ROOT/cache/`** | Đầy ổ đĩa `E:` sau nhiều tập render `1080x1920`. | Gắn lệnh dọn cache cũ theo tuổi/dung lượng (`python core/scripts/clean_cache.py`) giữ lại tối thiểu các tài nguyên của tập đang mở. |
 
 ## Future Improvements
 
@@ -285,130 +285,150 @@ Triển khai tuần tự qua **4 pha tăng dần**, mỗi pha kết thúc bằng
 
 ### Phase 0: Cấu hình Repo, Chẩn đoán Windows, Schema Pydantic & Atomic Providers
 
-#### 1. `.gitignore`, `.env.example`, `package.json`, `tsconfig.json`, `vitest.config.ts`, `eslint.config.mjs` & `pyproject.toml` (Create)
+#### 1. `.gitignore`, `.env.example`, `package.json`, `tsconfig.json`, `vitest.config.ts`, `eslint.config.mjs`, `pyproject.toml` & Python `__init__.py` Packages (Create)
 *   **Type / Scope**: Build, Lint, Test & Environment Configuration
 *   **Proposed Changes**:
     *   `.gitignore`: Bỏ qua `node_modules/`, `.venv/`, `.env`, `core/remotion/public/media`, `__pycache__/`, `.pytest_cache/`, `*.mp4`, `*.wav`, `*.mp3`, `*.webm`.
-    *   `.env.example`: `MEDIA_STORE_ROOT=E:/Videos/AI_Generated`, `DEFAULT_FPS=30`, `TTS_PROVIDER=vieneu-v3-turbo-enhanced`, `VIENEU_MODEL_DIR=${MEDIA_STORE_ROOT}/models/vienue-v3-turbo-enhanced`, `HF_HUB_OFFLINE=1`, `WHISPER_ALIGN_MODEL=small`.
-    *   `package.json`: Khai báo dependencies (`remotion`, `@remotion/cli`, `@remotion/zod-types`, `@remotion/captions`, `@remotion/media-utils`, `@fontsource/be-vietnam-pro`, `@fontsource/inter`, `zod`), devDependencies (`typescript`, `vitest`, `eslint`, `@eslint/js`, `typescript-eslint`), và scripts: `studio`, `studio:draft`, `compositions`, `lint`, `test`.
+    *   `.env.example`: `MEDIA_STORE_ROOT=E:/Videos/AI_Generated`, `DEFAULT_FPS=30`, `TTS_PROVIDER=vieneu-v3-turbo-enhanced`, `VIENEU_MODEL_DIR=${MEDIA_STORE_ROOT}/models/vienue-v3-turbo-enhanced` (đúng theo slug repo gốc), `VIENEU_OFFLINE=1`, `WHISPER_ALIGN_MODEL=small`, `WHISPER_MODEL_DIR=${MEDIA_STORE_ROOT}/models/whisper`.
+    *   `package.json`: Khai báo dependencies (`react`, `react-dom`, `remotion`, `@remotion/cli`, `@remotion/zod-types`, `@remotion/captions`, `@remotion/media-utils`, `@fontsource/be-vietnam-pro`, `@fontsource/inter`, `zod`), devDependencies (`@types/react`, `typescript`, `vitest`, `eslint`, `@eslint/js`, `typescript-eslint`), và scripts: `studio`: `"remotion studio"`, `studio:draft`: `"remotion studio core/remotion/src/draftIndex.ts"`, `compositions`: `"remotion compositions"`, `lint`: `"eslint ."`, `test`: `"vitest run"`.
     *   `tsconfig.json`, `vitest.config.ts`, `eslint.config.mjs`: Cấu hình strict TypeScript, ESLint 9 flat config và Vitest cho `tests/unit/`.
-    *   `pyproject.toml`: Khai báo Python `>=3.11` cùng dependencies (`manim`, `vieneu`, `faster-whisper`, `pydantic>=2.0`, `pyyaml`, `pillow`, `opencv-python-headless`, `pytest`, `ruff`).
+    *   `pyproject.toml`: Khai báo Python `>=3.11`, dependencies (`manim`, `vieneu`, `faster-whisper`, `pydantic>=2.0`, `pyyaml`, `pillow`, `opencv-contrib-python-headless`, `python-dotenv`, `pytest`, `ruff`) và `[tool.pytest.ini_options] pythonpath = ["."]`.
+    *   Tạo các tệp `__init__.py` rỗng tại `core/`, `core/schemas/`, `core/providers/`, `core/providers/tts/`, `core/providers/image/`, `core/providers/audio/`, `core/compiler/`, `core/manim/`.
 
 #### 2. `core/schemas/models.py` (Create)
 *   **Type / Scope**: Python Canonical Pydantic Schemas (Single Source of Truth)
-*   **Proposed Changes**: Định nghĩa đầy đủ schema và hàm kiểm tra trả về danh sách trường thiếu (dạng câu hỏi rõ ràng cho Agent):
-    *   `CaptionItem`: `text: str`, `startMs: int`, `endMs: int`, `timestampMs: int`, `confidence: float | None` (khớp trực tiếp `@remotion/captions`).
-    *   `SceneSpec`: `scene_id: str`, `timing_authority: Literal["audio", "visual", "beat"]`, `overflow_policy: Literal["fail", "speed_up"] = "fail"`, `engine: Literal["remotion", "manim"]`, `style_ref: str` (regex `^[a-z0-9_]+@v\d+$`), `spoken_text: str | None`, `display_text: str | None`, `padding_ms: int = 150`, `duration_ms: int | None`, `beat_markers_ms: list[int] = []`, `anchor_words: list[str] = []`, `asset_ids: list[str] = []`, `sfx_cues: list[dict] = []`, `params: dict = {}`.
-    *   `ProjectSpec` (`spec.yaml`): `schema_version: str = "1.0"`, `video_id: str`, `fps: Literal[30, 60] = 30`, `bgm_track_id: str | None`, `scenes: list[SceneSpec]`.
+*   **Proposed Changes**: Định nghĩa schema và hàm kiểm tra trả về danh sách trường thiếu (dạng câu hỏi tường minh cho Agent):
+    *   `CaptionItem`: `text: str` (các từ từ vị trí thứ 2 trở đi giữ dấu cách đầu `" word"` theo chuẩn `@remotion/captions`), `startMs: int`, `endMs: int`, `timestampMs: int | None`, `confidence: float | None`.
+    *   `SfxCue`: `cue_id: str`, `tag: str`, `at_word: str | None = None`, `offset_ms: int = 0`, `volume: float = 0.8`.
+    *   `SceneSpec`: `scene_id: str`, `timing_authority: Literal["audio", "visual", "beat"]`, `overflow_policy: Literal["fail", "speed_up"] = "fail"`, `engine: Literal["remotion", "manim"]`, `style_ref: str` (regex `^[a-z0-9_]+@v\d+$`), `voice_id: str | None = None`, `rate: float = 1.0`, `ref_audio: str | None = None`, `transparent: bool = False`, `spoken_text: str | None = None`, `display_text: str | None = None`, `padding_ms: int = 150`, `duration_ms: int | None = None`, `beat_markers_ms: list[int] = []`, `anchor_words: list[str] = []`, `asset_ids: list[str] = []`, `sfx_cues: list[SfxCue] = []`, `params: dict[str, Any] = {}`.
+    *   `ProjectSpec` (`spec.yaml`): `schema_version: str = "1.0"`, `video_id: str`, `fps: Literal[30, 60] = 30`, `default_voice_id: str = "Thiện Minh"`, `default_rate: float = 1.0`, `default_ref_audio: str | None = None`, `bgm_track_id: str | None = None`, `scenes: list[SceneSpec]`.
     *   `ProjectMeta` (`meta.yaml`): `video_id: str`, `title: str`, `status: Literal["idea", "draft", "final"]`, `content_tags: list[str]`, `style_tags: list[str]`, `tools: list[str]`, `references: list[str]`.
     *   `ProjectState` (`state.yaml`): `video_id: str`, `current_stage: Literal["ideation", "spec_locked", "assets_review", "draft_preview", "final_rendered"]`, `approved_scenes: list[str]`, `last_draft_paths: list[str]`, `updated_at: str`.
-    *   `AssetItem` & `AssetManifest` (`assets_manifest.yaml`): `asset_id: str`, `scene_id: str`, `category: Literal["real_verified", "ai_generated", "placeholder"]`, `status: Literal["pending_review", "approved", "rejected", "ai_fallback"]`, `source_url: str`, `license_type: Literal["cc0", "cc_by", "pexels", "unsplash", "wikimedia", "owned", "ai_generated"]`, `width: int`, `height: int`, `anchor: { x: float, y: float, scale: float }` (chuẩn hóa `0.0..1.0`), `original_relpath: str`, `proxy_relpath: str`.
-    *   `Timeline` (`timeline.json`): `video_id: str`, `fps: int`, `tier: Literal["DRAFT", "FINAL"]`, `total_frames: int`, `bgm: { src: str, volume_keyframes: list } | None`, `scenes: list[{ scene_id, start_frame, duration_in_frames, engine, style_ref, audio_src, captions, assets, manim_clip_src, sfx, params }]`.
+    *   `AnchorBox`: `x: float` (`0.0..1.0`), `y: float` (`0.0..1.0`), `scale: float` (`0.2..3.0`).
+    *   `AssetItem` & `AssetManifest` (`assets_manifest.yaml`): `AssetManifest(video_id: str, items: list[AssetItem])`; mỗi `AssetItem` gồm `asset_id: str`, `scene_id: str`, `candidate_label: str | None = None`, `category: Literal["real_verified", "ai_generated", "placeholder"]`, `status: Literal["pending_review", "approved", "rejected", "ai_fallback"]`, `source_url: str`, `license_type: Literal["cc0", "cc_by", "pexels", "unsplash", "wikimedia", "owned", "ai_generated"]`, `width: int`, `height: int`, `anchor: AnchorBox | None = None`, `original_relpath: str`, `proxy_relpath: str`.
+    *   `TimelineBgm`, `TimelineAsset`, `TimelineSfx`, `TimelineScene` & `Timeline` (`timeline.json`): `Timeline(video_id: str, fps: int, tier: Literal["DRAFT", "FINAL"], total_frames: int, bgm: TimelineBgm | None, scenes: list[TimelineScene])` với `TimelineBgm(src: str, normal_volume: float = 0.25, ducked_volume: float = 0.08, attack_frames: int = 6, release_frames: int = 12)` và `TimelineScene(scene_id: str, start_frame: int, duration_in_frames: int, engine: Literal["remotion", "manim"], style_ref: str, audio_src: str | None, captions: list[CaptionItem], cue_frames: dict[str, int], assets: list[TimelineAsset], manim_clip_src: str | None, sfx: list[TimelineSfx], params: dict[str, Any])`.
+    *   Các schema cấu hình đĩa bổ sung: `AudioIndex` (`audio/index.yaml`), `RefCues` (`ref_cues.json`), `ManimMeta` (`meta.json`), `SkillMeta` (`skills/<style_id>/v<N>/meta.yaml`), và `RegistryIndex` (`registry/*.yaml`).
 
 #### 3. `core/scripts/doctor.py` (Create)
 *   **Type / Scope**: Python Windows Environment Preflight
-*   **Proposed Changes**: Kiểm tra và báo exit code `0` nếu đạt toàn bộ điều kiện bắt buộc: (1) Node/npm, Python `.venv`, Manim CE; (2) `XeLaTeX` và `dvisvgm` (chạy biên dịch thử 1 chuỗi tiếng Việt `ế/ộ/ử/ặ`); (3) `where.exe ffmpeg` trả về đúng 1 binary (hoặc cảnh báo nếu trùng); (4) Thư mục `$MEDIA_STORE_ROOT` tồn tại và ghi được; (5) Tự động tạo/kiểm tra Windows NTFS Junction `core/remotion/public/media -> $MEDIA_STORE_ROOT`; (6) In thông tin GPU/CUDA (không làm fail Phase 0 nếu chạy CPU).
+*   **Proposed Changes**: Chạy kiểm tra và trả exit code `0` khi đạt các điều kiện: (1) Node/npm, Python `.venv`, Manim CE; (2) `XeLaTeX` và `dvisvgm` (biên dịch thử chuỗi tiếng Việt `ế/ộ/ử/ặ`); (3) `where.exe ffmpeg` trả về đúng 1 binary (cảnh báo nếu trùng); (4) `$MEDIA_STORE_ROOT`, `$VIENEU_MODEL_DIR` (có đủ tệp ONNX snapshot) và `$WHISPER_MODEL_DIR` tồn tại và đọc/ghi được; (5) Tự động tạo/kiểm tra NTFS Junction qua `subprocess.run(["cmd", "/c", "mklink", "/J", "core\\remotion\\public\\media", media_store_root])` (không dùng `os.symlink`); (6) In thông tin GPU/CUDA (chỉ thông báo, không làm fail Phase 0 CPU).
 
 #### 4. `core/providers/tts/` (`base.py`, `vieneu_tts_adapter.py`, `whisper_aligner.py`, `mock_tts_adapter.py`) (Create)
 *   **Type / Scope**: Phase 0 Atomic TTS & Alignment Modules
 *   **Proposed Changes**:
-    *   `base.py`: Định nghĩa CLI/hàm Python chuẩn nhận `(text, voice_id, rate, cache_dir)` → trả về `(wav_relpath, alignment_relpath, duration_ms)`.
-    *   `vieneu_tts_adapter.py`: Gọi `Vieneu(mode="v3turbo")` trỏ thẳng tới snapshot ngoại tuyến `$MEDIA_STORE_ROOT/models/vienue-v3-turbo-enhanced` (`HF_HUB_OFFLINE=1`, không cần tải lại từ Hugging Face hay `HF_TOKEN` sau khi export), hỗ trợ preset voice hoặc `ref_audio` zero-shot cloning, xuất tệp `audio.wav` 48 kHz PCM lưu cache theo `sha256` tại `$MEDIA_STORE_ROOT/cache/tts/`.
-    *   `whisper_aligner.py`: Chạy `faster-whisper` (`INT8` trên CPU, `word_timestamps=True`) trên `audio.wav` sinh `alignment.json` chuẩn `CaptionItem`, ánh xạ `spoken_text` ↔ `display_text`, và kiểm tra độ lệch thời lượng với `ffprobe` (`< 150ms`).
+    *   `base.py`: Định nghĩa CLI chuẩn (`--text`, `--voice-id`, `--rate`, `--out-dir`) và hàm Python trả về `(wav_relpath, alignment_relpath, duration_ms)`.
+    *   `vieneu_tts_adapter.py`: Khi `VIENEU_OFFLINE=1`, gán cục bộ `os.environ["HF_HUB_OFFLINE"] = "1"` trong module này (không đặt toàn cục cho tiến trình để tránh chặn tải lần đầu của `faster-whisper`) và gọi `Vieneu(mode="v3turbo", backbone_repo=VIENEU_MODEL_DIR, onnx_dir=f"{VIENEU_MODEL_DIR}/onnx_update")` (đúng theo slug repo gốc `vienue-v3-turbo-enhanced`), hỗ trợ preset voice hoặc `ref_audio` zero-shot cloning, xuất `audio.wav` 48 kHz PCM lưu cache theo `sha256` tại `$MEDIA_STORE_ROOT/cache/tts/`.
+    *   `whisper_aligner.py`: Nạp `WhisperModel(WHISPER_ALIGN_MODEL, device="cpu", compute_type="int8", download_root=WHISPER_MODEL_DIR)`, chạy `word_timestamps=True` trên `audio.wav`, tính `timestampMs = (startMs + endMs) // 2`, giữ khoảng trắng đầu `" "` cho từ không phải đầu tiên, đối chiếu và sửa lệch token giữa ASR và `display_text` bằng `difflib.SequenceMatcher` + nội suy tuyến tính cho các đoạn không khớp, và kiểm tra chênh lệch tổng thời lượng với `ffprobe` (`< 150ms`).
     *   `mock_tts_adapter.py`: Đọc fixture `.wav` + `alignment.json` mẫu ngoại tuyến cho bộ test tự động.
 
 #### 5. `core/providers/image/real_image_manager.py` & `core/providers/audio/music_sfx_catalog.py` (Create)
 *   **Type / Scope**: Phase 0 Atomic Image & Audio Modules
 *   **Proposed Changes**:
-    *   `real_image_manager.py`: Nhập ảnh ứng viên vào `$MEDIA_STORE_ROOT/assets/originals/`, tạo bản nén `540px` vào `assets/proxies/` bằng Pillow, xuất ảnh `contact sheet` đánh số (`S1:A`, `S1:B`), phân tích chuỗi duyệt lô (`"S1:B, S2:A"`) để cập nhật `assets_manifest.yaml` (gồm trạng thái `approved`, kích thước gốc, `anchor: {x, y, scale}`).
+    *   `real_image_manager.py`: Hỗ trợ các lệnh con CLI `ingest --video <id> --scene <scene_id> --files ...` và `approve --video <id> --picks "S1:B,S2:A"`. Nhập ảnh ứng viên vào `$MEDIA_STORE_ROOT/assets/originals/`, tạo bản nén `540px` vào `$MEDIA_STORE_ROOT/assets/proxies/` bằng Pillow, xuất `contact sheet` đánh số (`S1:A`, `S1:B`), và cập nhật `assets_manifest.yaml` (gồm `candidate_label`, `status`, kích thước gốc, `anchor: AnchorBox`).
     *   `music_sfx_catalog.py`: Đọc `$MEDIA_STORE_ROOT/audio/index.yaml`, lọc BGM no-copyright và SFX theo tag, trả về đường dẫn tương đối `media/audio/...` kèm `beat_markers_ms` (nếu có).
 
-*   **Phase 0 Checkpoint**: Chạy `python core/scripts/doctor.py` và `pytest tests/phase0/` (bao gồm `mock_tts_adapter.py`, `real_image_manager.py` tạo proxy `540px` + contact sheet + duyệt lô, và `music_sfx_catalog.py` tra cứu tag) đều exit `0`.
+#### 6. Phase 0 Tests: `tests/phase0/` (`test_models.py`, `test_tts_and_aligner.py`, `test_image_and_audio.py`, `test_doctor.py`) (Create)
+*   **Type / Scope**: Phase 0 Contract & Unit Tests
+*   **Proposed Changes**: Kiểm thử Pydantic schema báo đúng trường thiếu (trả danh sách câu hỏi), `MockTTSAdapter` và hàm căn chỉnh `difflib.SequenceMatcher` + leading-space của `whisper_aligner.py`, `real_image_manager.py` (`540px` proxy + contact sheet + duyệt `"S1:B"`), `music_sfx_catalog.py` tra cứu tag, và `doctor.py` kiểm tra điều kiện môi trường.
+
+**Phase 0 Checkpoint:** Chạy `python core/scripts/doctor.py`, `ruff check .` và `pytest tests/phase0/` đều exit code `0`.
 
 ---
 
 ### Phase 1: Timeline Compiler, Registry Sync, Reference Extractor & Manim CE Runner
 
-#### 6. `core/compiler/timeline_compiler.py` (Create)
+#### 7. `core/compiler/timeline_compiler.py` (Create)
 *   **Type / Scope**: Python Timeline Compiler
-*   **Proposed Changes**: Đọc `spec.yaml`, `alignment.json` và `assets_manifest.yaml` để xuất `timeline.json`:
+*   **Proposed Changes**: CLI `python core/compiler/timeline_compiler.py --video <video_id> --tier draft|final --pace 0.85|1.0|1.15`. Đọc `spec.yaml`, `alignment.json` và `assets_manifest.yaml`, xuất kết quả vào **cả** `projects/<video_id>/timeline.json` và bản sao `$MEDIA_STORE_ROOT/timelines/<video_id>[_<variant>].json` để Remotion `staticFile()` đọc được qua junction:
     *   Tính `start_frame` và `duration_in_frames` tuần tự cho `<Series>` (không chồng frame).
-    *   Xử lý `timing_authority`: `"audio"` (`ceil((duration_ms + padding_ms) * fps / 1000)`), `"visual"` (áp dụng `overflow_policy`: báo lỗi kèm số ms dư hoặc chạy FFmpeg `atempo` `<= 1.12x` co giọng và mốc `CaptionItem`), `"beat"` (căn mốc cắt theo `beat_markers_ms`).
+    *   Xử lý `timing_authority`: `"audio"` (`ceil((duration_ms + padding_ms) * fps / 1000)`), `"visual"` (khóa theo `duration_ms`; nếu `overflow_policy == "speed_up"` và tỷ lệ tràn `<= 1.12x` thì chạy FFmpeg `atempo` co âm thanh + `CaptionItem`, nếu `> 1.12x` hoặc `overflow_policy == "fail"` thì thoát mã lỗi `1` kèm số ms dư), `"beat"` (tính thời lượng từ `beat_markers_ms[-1] - beat_markers_ms[0]` và xuất `cue_frames`).
+    *   Tham số `--pace` (`0.85 | 1.0 | 1.15`) nhân tỷ lệ đồng bộ lên `padding_ms`, `duration_ms` của cảnh `visual` và `cutIntervalFrames` của `match_cut_anchor`.
     *   Ánh xạ đường dẫn tương đối `media/assets/proxies/...` (`DRAFT`) hoặc `media/assets/originals/...` (`FINAL`).
-    *   Cổng chặn `FINAL`: từ chối biên dịch nếu có tài nguyên chưa `approved`, thiếu `license_type`, hoặc ảnh toàn khung hình có `width < 1080`.
+    *   Cổng chặn `FINAL`: thoát mã lỗi `1` nếu có tài nguyên chưa `approved`, thiếu `license_type`, hoặc ảnh toàn khung hình có `width < 1080`.
 
-#### 7. `core/scripts/sync_registry.py` & `core/scripts/extract_ref_cues.py` (Create)
+#### 8. `core/scripts/sync_registry.py` & `core/scripts/extract_ref_cues.py` (Create)
 *   **Type / Scope**: Metadata Indexer & Reference Video Cue Extractor
 *   **Proposed Changes**:
     *   `sync_registry.py`: Quét `projects/*/meta.yaml` và `skills/*/*/meta.yaml` để cập nhật `registry/content_index.yaml` và `registry/skills_index.yaml`.
-    *   `extract_ref_cues.py`: Dùng FFmpeg phát hiện mốc cắt và OpenCV (`opencv-python-headless`) theo dõi khung bao vùng vật thể neo từ tọa độ ROI ban đầu trên `$MEDIA_STORE_ROOT/refs/<style_id>/*.mp4`, xuất `ref_cues.json`.
+    *   `extract_ref_cues.py`: CLI `--video <path> --roi x,y,w,h --scene-threshold 0.35 --output <ref_cues.json>`. Dùng FFmpeg bộ lọc `select='gt(scene,0.35)'` lấy mốc cắt cảnh và `cv2.legacy.TrackerCSRT_create()` (`opencv-contrib-python-headless`) theo dõi vùng ROI từ khung đầu tiên trên `$MEDIA_STORE_ROOT/refs/<style_id>/*.mp4`, xuất `ref_cues.json`.
 
-#### 8. `core/manim/base_config.py` & `core/manim/cache_runner.py` (Create)
-*   **Type / Scope**: Python Manim CE Cached Asset Generator
+#### 9. `core/manim/base_config.py`, `core/manim/fonts/BeVietnamPro-Regular.ttf` & `core/manim/cache_runner.py` (Create)
+*   **Type / Scope**: Python Manim CE Cached Asset Generator & Bundled TeX Font
 *   **Proposed Changes**:
-    *   `base_config.py`: Cấu hình dọc `frame_width=9.0`, `frame_height=16.0` và `TexTemplate(tex_compiler="xelatex", output_format=".xdv")` dùng font tiếng Việt đóng gói.
-    *   `cache_runner.py`: Tính mã băm `sha256(scene_code + base_config_hash + font_hash + params_json + tier + fps)`, truyền `MANIM_PARAMS_JSON`, gọi Manim CLI với `-r 540,960 --fps <fps>` (`DRAFT`) hoặc `-r 1080,1920 --fps <fps>` (`FINAL`). Xuất `.mp4` mặc định cho nền tối (hoặc `-t --format=webm` khi `transparent=True`) vào `$MEDIA_STORE_ROOT/cache/manim/` và ghi `meta.json`.
+    *   `base_config.py`: Cấu hình dọc `frame_width=9.0`, `frame_height=16.0` và `TexTemplate(tex_compiler="xelatex", output_format=".xdv")` trỏ tới `core/manim/fonts/BeVietnamPro-Regular.ttf`.
+    *   `cache_runner.py`: Phân giải `style_ref` (`<style_id>@v<N>`) theo quy ước `skills/<style_id>/v<N>/impl/scene.py::MainScene`, tính mã băm `sha256(scene_code + base_config_hash + font_hash + params_json + tier + fps)`, truyền biến môi trường `MANIM_PARAMS_JSON`, gọi Manim CLI `-r 540,960 --fps <fps>` (`DRAFT`) hoặc `-r 1080,1920 --fps <fps>` (`FINAL`). Xuất `.mp4` mặc định cho nền tối (hoặc `-t --format=webm` khi `transparent=True`) vào `$MEDIA_STORE_ROOT/cache/manim/` và ghi `meta.json`.
 
-*   **Phase 1 Checkpoint**: Chạy `pytest tests/phase1/` kiểm chứng `timeline_compiler.py` (`audio`, `visual` overflow fail/speed_up, `beat`, cổng chặn `FINAL`), `sync_registry.py`, và `cache_runner.py` (cache hit/miss, khóa FPS, đúng pixel `540x960` vs `1080x1920`).
+#### 10. Phase 1 Tests: `tests/phase1/` (`test_timeline_compiler.py`, `test_manim_cache_runner.py`, `test_registry_and_cues.py`) (Create)
+*   **Type / Scope**: Phase 1 Compiler, Manim Cache & Registry Tests
+*   **Proposed Changes**: Kiểm thử biên dịch cả 3 chế độ `timing_authority` (bao gồm `beat_markers_ms` rỗng/1 phần tử), `--pace`, `visual` overflow `> 1.12x` fail dưới `speed_up`, cổng chặn `FINAL` cho từng điều kiện lỗi (`pending_review`, thiếu `license_type`, `width < 1080`), cache hit/miss + vô hiệu hóa cache khi đổi `fps`/`params_json`/`font_hash`, và `sync_registry.py`/`extract_ref_cues.py`.
+
+**Phase 1 Checkpoint:** Chạy `ruff check .` và `pytest tests/phase1/` đều exit code `0`.
 
 ---
 
 ### Phase 2: Remotion Thin View Layer & Initial Pinned Style Skills
 
-#### 9. `remotion.config.ts` & `core/remotion/src/` (`index.ts`, `draftIndex.ts`, `Root.tsx`, `fonts.ts`, `SafeZoneHud.tsx`, `skillRegistry.ts`, `MasterVideo.tsx`) (Create)
+#### 11. `remotion.config.ts` (repo root) & `core/remotion/src/` (`index.ts`, `draftIndex.ts`, `Root.tsx`, `fonts.ts`, `SafeZoneHud.tsx`, `skillRegistry.ts`, `MasterVideo.tsx`) (Create)
 *   **Type / Scope**: TypeScript / React Remotion View Layer
 *   **Proposed Changes**:
-    *   `remotion.config.ts`: Cấu hình `Config.setEntryPoint("core/remotion/src/index.ts")` và `Config.setPublicDir("core/remotion/public")`.
+    *   `remotion.config.ts`: Đặt tại gốc repo, cấu hình `Config.setEntryPoint("core/remotion/src/index.ts")` và `Config.setPublicDir("core/remotion/public")`.
     *   `index.ts` & `draftIndex.ts`: Entry point chính gọi `registerRoot(RemotionRoot)` và entry point riêng cho `skills/_drafts/` để cô lập mã nháp.
-    *   `fonts.ts`: Nạp `@fontsource/be-vietnam-pro` và `@fontsource/inter` bảo đảm không lỗi font dấu tiếng Việt.
+    *   `fonts.ts`: Nạp `@fontsource/be-vietnam-pro` và `@fontsource/inter` (bộ font cục bộ hỗ trợ dấu tiếng Việt nhằm tránh fallback font hệ thống).
     *   `SafeZoneHud.tsx`: Lớp phủ bật/tắt vùng che cố định trên khung `1080x1920` (top `130px`, bottom `420px`, right `160px`).
-    *   `skillRegistry.ts`: Bản đồ tĩnh ánh xạ `"match_cut_anchor@v1"` → React component và `"manim_math_short@v1"` → trình phát `<OffthreadVideo>` đọc `manim_clip_src`.
-    *   `MasterVideo.tsx`: Đọc `timeline.json` qua `staticFile()`, dựng `<Series>` các scene, phát giọng nói + BGM (tự giảm âm lượng khi có lời thoại qua hàm `volume`) + SFX bằng `<Audio>`, và hiển thị phụ đề tiếng Việt bằng `@remotion/captions`.
-    *   `Root.tsx`: Đăng ký `<Composition>` dự án hiện tại và các demo composition của Style Gallery từ `skillRegistry.ts`.
+    *   `skillRegistry.ts`: Định nghĩa `SkillComponentProps` (`scene: TimelineScene`, `fps: number`, `tier: "DRAFT" | "FINAL"`) và bản đồ tĩnh ánh xạ `"match_cut_anchor@v1"` → `MatchCutAnchor`, `"manim_math_short@v1"` → trình phát `<OffthreadVideo>` đọc `manim_clip_src` (truyền `transparent` khi `scene.transparent === true`).
+    *   `Root.tsx`: Đăng ký `<Composition id="MasterVideo">` dùng `calculateMetadata` nhận `inputProps: { timelinePath: string }` (mặc định `"media/timelines/ep001_mvp_sample.json"`), tải `timeline.json` qua `staticFile(props.timelinePath)` để trả về `{ durationInFrames: tl.total_frames, fps: tl.fps, props: { timeline: tl } }`, cùng các composition `<Composition id="SkillFixturePreview">` và Style Gallery từ `skillRegistry.ts`.
+    *   `MasterVideo.tsx`: Nhận `timeline` đã nạp từ `Root.tsx`, dựng `<Series>` các scene, phát giọng nói + BGM (tự giảm âm lượng theo tham số `TimelineBgm`: `0.25` → `0.08`, attack `6` frames, release `12` frames) + SFX bằng `<Audio>`, và hiển thị phụ đề tiếng Việt bằng `@remotion/captions`.
 
-#### 10. `skills/match_cut_anchor/v1/` & `skills/manim_math_short/v1/` (Create)
+#### 12. `skills/match_cut_anchor/v1/` & `skills/manim_math_short/v1/` (Create)
 *   **Type / Scope**: Immutable Pinned MVP Style Skills (`v1`)
 *   **Proposed Changes**:
-    *   `skills/match_cut_anchor/v1/` (`meta.yaml`, `SKILL.md`, `schema.ts`, `impl/MatchCutAnchor.tsx`): Nhận danh sách ảnh kèm `anchor: {x, y, scale}` chuẩn hóa `0..1`, căn chỉnh giữ nguyên tâm vật thể qua các nhịp cắt nhanh.
-    *   `skills/manim_math_short/v1/` (`meta.yaml`, `SKILL.md`, `schema.ts`, `impl/MathShortScene.py`): Scene Manim CE dọc 9:16 vẽ đồ thị/công thức tiếng Việt từ `MANIM_PARAMS_JSON`.
+    *   `skills/match_cut_anchor/v1/` (`meta.yaml`, `SKILL.md`, `schema.ts`, `impl/MatchCutAnchor.tsx`): `schema.ts` khai báo Zod props (`images: array`, `cutIntervalFrames: number`, `zoomScale: number`, `ease: string`); component nhận ảnh kèm `anchor: AnchorBox` (`x/y: 0.0..1.0`, `scale: 0.2..3.0`) giữ cố định tâm vật thể qua các nhịp cắt nhanh.
+    *   `skills/manim_math_short/v1/` (`meta.yaml`, `SKILL.md`, `schema.ts`, `impl/scene.py`): Khai báo `MainScene` đọc `MANIM_PARAMS_JSON` gồm các khóa (`title: str`, `formula_latex: str`, `highlight_color: str`, `duration_sec: float`) vẽ đồ thị/công thức tiếng Việt theo tỷ lệ 9:16.
 
-#### 11. `templates/` & `registry/` (`spec.template.yaml`, `meta.template.yaml`, `skill_meta.template.yaml`, `content_index.yaml`, `skills_index.yaml`) (Create)
+#### 13. `templates/` (`spec.template.yaml`, `meta.template.yaml`, `skill_meta.template.yaml`) & `registry/` (`content_index.yaml`, `skills_index.yaml`) (Create)
 *   **Type / Scope**: Standardized Input Templates & Initial Registries
-*   **Proposed Changes**: Cung cấp bộ template chuẩn hóa để Agent ánh xạ từ mô tả thô của người dùng.
+*   **Proposed Changes**: Tạo rõ từng tệp `templates/spec.template.yaml`, `templates/meta.template.yaml`, `templates/skill_meta.template.yaml` để Agent ánh xạ từ mô tả thô, và khởi tạo 2 tệp chỉ mục YAML rỗng `registry/content_index.yaml`, `registry/skills_index.yaml` cho `sync_registry.py`.
 
-*   **Phase 2 Checkpoint**: Chạy `npx tsc --noEmit`, `npm run lint`, `npm run compositions` (exit code 0, liệt kê đủ compositions), và `npm test` (`vitest`) xác nhận Zod props + registry mapping.
+#### 14. Phase 2 Tests: `tests/unit/` (`skill_registry.test.ts`, `match_cut_anchor.test.ts`) (Create)
+*   **Type / Scope**: Phase 2 TypeScript & Remotion Component Tests
+*   **Proposed Changes**: Kiểm tra `skillRegistry.ts` ánh xạ hợp lệ tất cả `style_ref` đã đăng ký và Zod validation của `skills/match_cut_anchor/v1/schema.ts`.
+
+**Phase 2 Checkpoint:** Chạy `npx tsc --noEmit`, `npm run lint`, `npm run compositions` và `npm test` đều exit code `0`.
 
 ---
 
 ### Phase 3: Render Orchestrator, Sample Episode & E2E Verification
 
-#### 12. `core/scripts/render_pipeline.py` (Create)
-*   **Type / Scope**: Python End-to-End Orchestrator
-*   **Proposed Changes**: Nhận `<video_id>` và chế độ (`--mode draft|final`, `--variants`):
-    *   Chạy `doctor.py` kiểm tra điều kiện tiên quyết.
-    *   Chạy `TTSAdapter` và `cache_runner.py` (Manim CE) theo `spec.yaml`, gọi `timeline_compiler.py` xuất `timeline.json`.
-    *   Hỗ trợ chạy 3-fixture `remotion still` (`1080x1920`: chữ ngắn, câu tiếng Việt nhiều dấu `ế/ộ/ử/ặ`, ảnh lệch tỷ lệ) để kiểm tra tĩnh.
-    *   Chế độ `DRAFT`: gọi `npx remotion render --scale=0.5` giữ nguyên FPS gốc; khi bật `--variants`, xuất `draft_v1_fast.mp4` (`0.85x`), `draft_v2_normal.mp4` (`1.0x`), `draft_v3_slow.mp4` (`1.15x`) tại `$MEDIA_STORE_ROOT/renders/<video_id>/`.
-    *   Chế độ `FINAL`: gọi `npx remotion render --scale=1` xuất ra `.tmp.mp4` (chuyển sang tên timestamp nếu tệp đích bị khóa trên Windows), sau đó chạy FFmpeg `loudnorm` (`I=-14`, `TP=-1.5`, `LRA=11`) xuất `final_1080x1920.mp4`.
-
-#### 13. `projects/ep001_mvp_sample/` (`meta.yaml`, `spec.yaml`, `state.yaml`, `assets_manifest.yaml`, `setup_fixtures.py`) & `tests/` (`tests/phase0/`, `tests/phase1/`, `tests/unit/`) (Create)
-*   **Type / Scope**: End-to-End MVP Verification Project & Test Suites
+#### 15. `core/scripts/render_pipeline.py` & `core/scripts/clean_cache.py` (Create)
+*   **Type / Scope**: Python End-to-End Orchestrator & Cache Retention CLI
 *   **Proposed Changes**:
-    *   `ep001_mvp_sample`: Kịch bản 30–60 giây định dạng 9:16 kết hợp cảnh `audio`-first, cảnh `visual`-first, `match_cut_anchor@v1` và `manim_math_short@v1`, kèm `setup_fixtures.py` tạo bộ ảnh/BGM mẫu vào `$MEDIA_STORE_ROOT` để chạy E2E hoàn chỉnh không phụ thuộc mạng ngoài.
-    *   `tests/`: Bộ kiểm thử hợp đồng chi tiết cho `MockTTSAdapter`, `vieneu_tts_adapter.py` + `whisper_aligner.py` (`alignment.json` khớp thời lượng `ffprobe`), `real_image_manager.py` proxy + contact sheet, `music_sfx_catalog.py`, `timeline_compiler.py` (cả 3 chế độ `timing_authority`, overflow fail/speed_up, `FINAL` unapproved/low-res gate), và `cache_runner.py`.
+    *   `render_pipeline.py`: CLI `python core/scripts/render_pipeline.py <video_id> --mode draft|final [--variants] [--still-check]`:
+        1. Chạy `doctor.py`, gọi `TTSAdapter` + `cache_runner.py` (Manim CE), và gọi `timeline_compiler.py`.
+        2. Khi bật `--still-check`: chạy `npx remotion still SkillFixturePreview <out.png> --frame=15 --props=<fixture_json>` ở `1080x1920` cho 3 fixture (chữ ngắn, câu tiếng Việt nhiều dấu `ế/ộ/ử/ặ`, ảnh lệch tỷ lệ).
+        3. Chế độ `DRAFT`: gọi `npx remotion render MasterVideo <out_mp4> --scale=0.5 --props='{"timelinePath":"media/timelines/<video_id>.json"}'` (giữ nguyên FPS gốc); khi bật `--variants`, biên dịch lần lượt `--pace 0.85|1.0|1.15` để xuất `draft_v1_fast.mp4`, `draft_v2_normal.mp4`, `draft_v3_slow.mp4` vào `$MEDIA_STORE_ROOT/renders/<video_id>/`.
+        4. Chế độ `FINAL`: gọi `npx remotion render MasterVideo <tmp_mp4> --scale=1 --props='{"timelinePath":"media/timelines/<video_id>.json"}'`, sau đó chạy FFmpeg `loudnorm` 2-pass (`I=-14:TP=-1.5:LRA=11`) với `-c:v copy -c:a aac -b:a 192k -ar 48000` xuất `$MEDIA_STORE_ROOT/renders/<video_id>/final_1080x1920.mp4` (nếu tệp đích bị khóa trên Windows thì lưu sang hậu tố timestamp).
+    *   `clean_cache.py`: CLI dọn cache cũ trong `$MEDIA_STORE_ROOT/cache/` theo tuổi hoặc giới hạn dung lượng, giữ nguyên tệp tham chiếu bởi các tập đang mở.
+
+#### 16. `projects/ep001_mvp_sample/` (`meta.yaml`, `spec.yaml`, `state.yaml`, `assets_manifest.yaml`, `setup_fixtures.py`) & `tests/e2e/test_render_pipeline.py` (Create)
+*   **Type / Scope**: End-to-End MVP Verification Project & E2E Test
+*   **Proposed Changes**:
+    *   `ep001_mvp_sample`: Kịch bản 30–60 giây định dạng 9:16 kết hợp cảnh `audio`-first, cảnh `visual`-first, `match_cut_anchor@v1` và `manim_math_short@v1`, kèm `setup_fixtures.py` tạo ảnh/BGM mẫu vào `$MEDIA_STORE_ROOT` để chạy E2E ngoại tuyến.
+    *   `tests/e2e/test_render_pipeline.py`: Kiểm thử luồng `setup_fixtures.py` → `render_pipeline.py` ở chế độ `DRAFT` (xác minh tệp xuất và `ffprobe`).
+
+**Phase 3 Checkpoint:** Hoàn tất toàn bộ lệnh trong mục **Verification Plan** bên dưới.
 
 ### Verification Plan
 
-*   **Preflight & Environment**: `python core/scripts/doctor.py` trả về exit code `0` trên Windows (xác nhận Node, Python `.venv`, Manim CE, `XeLaTeX` + `dvisvgm` biên dịch thành công chuỗi tiếng Việt, NTFS junction `core/remotion/public/media`).
-*   **Build & Static Analysis**: `npx tsc --noEmit`, `npm run lint`, `ruff check .`, và `npx remotion compositions` đều trả về exit code `0`.
+*   **Preflight & Environment**: `python core/scripts/doctor.py` trả về exit code `0` trên Windows (xác nhận Node, Python `.venv`, Manim CE, `XeLaTeX` + `dvisvgm` biên dịch thành công chuỗi tiếng Việt, `$VIENEU_MODEL_DIR`, `$WHISPER_MODEL_DIR`, và NTFS junction `core/remotion/public/media`).
+*   **Build & Static Analysis**: `npx tsc --noEmit`, `npm run lint`, `ruff check .` và `npm run compositions` đều trả về exit code `0`.
 *   **Contract & Unit Tests**:
-    *   `pytest tests/phase0/ tests/phase1/`: Vượt qua toàn bộ kiểm thử hợp đồng TTS offline mock, image proxy/contact sheet, audio catalog, Manim cache hit/miss + khóa FPS, và `timeline_compiler.py` (`audio`/`visual`/`beat`, overflow policy, cổng chặn `FINAL`).
-    *   `npm test` (`vitest`): Kiểm tra tính hợp lệ của `skillRegistry.ts` và schema props của `match_cut_anchor@v1`.
+    *   `pytest tests/phase0/ tests/phase1/`: Vượt qua toàn bộ kiểm thử hợp đồng từ Phase 0 và Phase 1.
+    *   `npm test` (`vitest`): Vượt qua các bài test của `skillRegistry.ts` và `match_cut_anchor@v1`.
 *   **E2E Integration (MVP Acceptance)**:
     1.  Chạy `python projects/ep001_mvp_sample/setup_fixtures.py` khởi tạo tài nguyên mẫu trong `$MEDIA_STORE_ROOT`.
-    2.  Chạy `python core/scripts/render_pipeline.py ep001_mvp_sample --mode draft --variants` xác nhận sinh 3 tệp `draft_v1_fast.mp4`, `draft_v2_normal.mp4`, `draft_v3_slow.mp4` (`540x960`, `30 FPS`), và `npx remotion studio` tải thành công với `0` lỗi console/runtime ở `30 FPS`.
-    3.  Chạy 3-fixture still check (`remotion still` ở `1080x1920`) kiểm tra không cắt dấu chồng tiếng Việt và nằm trong Safe-Zone 9:16.
-    4.  Chạy `python core/scripts/render_pipeline.py ep001_mvp_sample --mode final` tạo `$MEDIA_STORE_ROOT/renders/ep001_mvp_sample/final_1080x1920.mp4`, xác nhận bằng `ffprobe` đạt `1080x1920`, `30 FPS` và độ lớn âm thanh đo bằng FFmpeg `loudnorm` quanh `-14 LUFS`.
+    2.  Chạy `python core/scripts/render_pipeline.py ep001_mvp_sample --mode draft --variants --still-check` xác nhận sinh 3 tệp `draft_v1_fast.mp4`, `draft_v2_normal.mp4`, `draft_v3_slow.mp4` (`540x960`, `30 FPS`), và `npm run studio` tải composition `MasterVideo` với `0` lỗi console/runtime ở `30 FPS`.
+    3.  Kiểm tra trực quan 3 ảnh PNG tĩnh xuất từ `SkillFixturePreview` (`1080x1920`) bởi Agent/người dùng để xác nhận không cắt dấu chồng tiếng Việt và nằm trong Safe-Zone 9:16.
+    4.  Chạy `python core/scripts/render_pipeline.py ep001_mvp_sample --mode final` tạo `$MEDIA_STORE_ROOT/renders/ep001_mvp_sample/final_1080x1920.mp4`, xác nhận bằng `ffprobe` đạt `1080x1920`, `30 FPS` và kiểm tra độ lớn âm thanh bằng FFmpeg `loudnorm` pass đo nằm trong ngưỡng `-14.0 ± 1.0 LUFS`, `TP <= -1.5 dBTP`.
 
 --------------------------------------------------------------------------------
 

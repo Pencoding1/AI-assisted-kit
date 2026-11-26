@@ -89,7 +89,14 @@ def main() -> int:
             display = scene.display_text or spoken
             voice = scene.voice_id or spec.default_voice_id
             rate = scene.rate or spec.default_rate
-            res = tts.synthesize(text=spoken, voice_id=voice, rate=rate)
+            profile = scene.voice_profile or spec.default_voice_profile
+            res = tts.synthesize(
+                text=spoken,
+                voice_id=voice,
+                rate=rate,
+                ref_audio=scene.ref_audio or spec.default_ref_audio,
+                voice_profile=profile,
+            )
             named_wav = out_dir / f"{scene.scene_id}_voiceover.wav"
             shutil.copy2(res.wav_path, named_wav)
             tts_results.append((scene.scene_id, res.wav_path, display, scene.padding_ms))

@@ -1,16 +1,36 @@
 schema_version: "1.0"
 video_id: ep001_deep_cross_attention
 fps: 30
-default_voice_id: "Thiện Minh"
+default_voice_id: "Hải Đăng"
 default_rate: 1.0
+default_voice_profile:
+  temperature: 0.66
+  top_k: 20
+  top_p: 0.92
+  repetition_penalty: 1.2
+  max_chars: 115
+  pause_scale: 1.12
+  seed: 42
+  use_ref_codes: true
+  denoise_output_mix: 0.55
+  pitch_semitones: -0.35
+  fx_preset: veritasium_drama
 bgm_track_id: null
 scenes:
   - scene_id: S1
     timing_authority: audio
     engine: remotion
     style_ref: match_cut_anchor@v1
-    spoken_text: "Khi một mô hình Transformer chồng tới sáu mươi tầng, tín hiệu từ những tầng đầu tiên gần như bị nhấn chìm trong tiếng ồn. Tại sao lại như vậy?"
-    display_text: "Khi một mô hình Transformer chồng tới 60 tầng, tín hiệu từ những tầng đầu tiên gần như bị nhấn chìm trong tiếng ồn. Tại sao lại như vậy?"
+    voice_profile:
+      temperature: 0.68
+      max_chars: 105
+      pause_scale: 1.2
+      seed: 42
+      denoise_output_mix: 0.55
+      pitch_semitones: -0.4
+      fx_preset: veritasium_drama
+    spoken_text: "Bạn chồng sáu mươi tầng Transformer lên nhau.\n\nVà nghĩ rằng mô hình sẽ thông minh hơn?\n\nSai lầm. Tín hiệu từ những tầng đầu tiên đang bị nhấn chìm trong tiếng ồn. Tại sao lại như vậy?"
+    display_text: "Bạn chồng 60 tầng Transformer lên nhau. Và nghĩ rằng mô hình sẽ thông minh hơn? Sai lầm. Tín hiệu từ những tầng đầu tiên đang bị nhấn chìm trong tiếng ồn. Tại sao lại như vậy?"
     padding_ms: 150
     anchor_words:
       - "Transformer"
@@ -23,7 +43,15 @@ scenes:
     timing_authority: audio
     engine: manim
     style_ref: manim_math_short@v1
-    spoken_text: "Trong kết nối phần dư truyền thống, mỗi tầng chỉ cộng thẳng đầu ra với đầu vào theo công thức x mới bằng x cũ cộng f x. Tất cả các tầng chia sẻ chung một đường cao tốc duy nhất với trọng số ngang nhau, gây ra hiện tượng pha loãng thông tin."
+    voice_profile:
+      temperature: 0.60
+      max_chars: 120
+      pause_scale: 1.05
+      seed: 42
+      denoise_output_mix: 0.55
+      pitch_semitones: -0.25
+      fx_preset: veritasium_drama
+    spoken_text: "Trong kết nối phần dư truyền thống, mỗi tầng cộng thẳng x mới bằng x cũ cộng f x.\n\nTất cả các tầng dùng chung một đường cao tốc với trọng số ngang nhau, gây ra hiện tượng pha loãng thông tin."
     display_text: "Trong Residual truyền thống, mỗi tầng cộng thẳng x_{t+1} = x_t + f(x_t). Tất cả các tầng dùng chung một đường cao tốc với trọng số 1:1, gây hiện tượng pha loãng thông tin."
     padding_ms: 150
     anchor_words:
@@ -37,11 +65,12 @@ scenes:
 
   - scene_id: S3
     timing_authority: visual
-    duration_ms: 9500
+    duration_ms: 10500
     overflow_policy: speed_up
     engine: remotion
     style_ref: match_cut_anchor@v1
-    spoken_text: "Nghiên cứu Deep Cross Attention của Google đã thay đổi hoàn toàn luật chơi. Thay vì cộng mù quáng, mỗi tầng được quyền tự truy vấn lại kho đầu ra của toàn bộ các tầng trước đó."
+    rate: 1.04
+    spoken_text: "Nghiên cứu Deep Cross Attention của Google đã thay đổi hoàn toàn luật chơi.\n\nThay vì cộng mù quáng, mỗi tầng được quyền tự truy vấn lại kho đầu ra của toàn bộ các tầng trước."
     display_text: "DeepCrossAttention của Google Research thay đổi luật chơi: thay vì cộng mù quáng, mỗi tầng tự truy vấn kho đầu ra của toàn bộ các tầng trước."
     padding_ms: 120
     anchor_words:
@@ -55,7 +84,15 @@ scenes:
     timing_authority: audio
     engine: manim
     style_ref: manim_math_short@v1
-    spoken_text: "Cơ chế chú ý chéo theo chiều sâu dùng truy vấn phụ thuộc dữ liệu đầu vào, giúp tầng sâu chọn lọc chính xác chi tiết cú pháp từ tầng hai và suy luận trừu tượng từ tầng hai mươi tư, với lượng tham số tăng thêm không đáng kể."
+    voice_profile:
+      temperature: 0.60
+      max_chars: 120
+      pause_scale: 1.05
+      seed: 42
+      denoise_output_mix: 0.55
+      pitch_semitones: -0.25
+      fx_preset: veritasium_drama
+    spoken_text: "Cơ chế chú ý chéo theo chiều sâu dùng truy vấn phụ thuộc đầu vào, giúp tầng sâu kéo chính xác chi tiết từ tầng hai và suy luận từ tầng hai mươi tư, với lượng tham số tăng thêm không đáng kể."
     display_text: "Depth-Wise Cross-Attention dùng Query-Key-Value phụ thuộc đầu vào, giúp tầng sâu kéo chính xác chi tiết từ tầng 2 và suy luận từ tầng 24 mà gần như không tăng tham số."
     padding_ms: 150
     anchor_words:
@@ -72,7 +109,16 @@ scenes:
     beat_markers_ms: [0, 1500, 3000, 4500, 6500, 8500]
     engine: remotion
     style_ref: match_cut_anchor@v1
-    spoken_text: "Kết quả là tốc độ hội tụ nhanh gấp ba lần trên cùng ngân sách tính toán. Đôi khi bước nhảy vọt của trí tuệ nhân tạo không nằm ở ma trận lớn hơn, mà ở cách nối lại đường truyền giữa các tầng."
+    rate: 1.04
+    voice_profile:
+      temperature: 0.66
+      max_chars: 105
+      pause_scale: 1.15
+      seed: 42
+      denoise_output_mix: 0.55
+      pitch_semitones: -0.35
+      fx_preset: veritasium_drama
+    spoken_text: "Kết quả là tốc độ hội tụ nhanh gấp ba lần trên cùng ngân sách tính toán.\n\nĐôi khi, bước nhảy vọt của trí tuệ nhân tạo không nằm ở ma trận lớn hơn, mà ở cách nối lại đường truyền giữa các tầng."
     display_text: "Kết quả: hội tụ nhanh gấp 3x trên cùng compute! Đôi khi bước nhảy vọt AI không nằm ở ma trận lớn hơn, mà ở cách nối lại đường truyền giữa các tầng."
     padding_ms: 150
     anchor_words:

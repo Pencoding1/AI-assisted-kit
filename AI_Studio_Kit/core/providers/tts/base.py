@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import wave
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -33,6 +35,7 @@ def compute_tts_cache_key(
     rate: float,
     model_id: str,
     ref_audio: str | None = None,
+    extra_params: dict[str, Any] | None = None,
 ) -> str:
     """Compute a deterministic SHA-256 cache key for synthesized TTS audio."""
     ref_digest = ""
@@ -43,7 +46,8 @@ def compute_tts_cache_key(
         else:
             ref_digest = str(ref_audio)
 
-    payload = f"{model_id}|{voice_id}|{rate:.4f}|{ref_digest}|{text.strip()}"
+    extra_str = json.dumps(extra_params, sort_keys=True, ensure_ascii=False) if extra_params else ""
+    payload = f"{model_id}|{voice_id}|{rate:.4f}|{ref_digest}|{extra_str}|{text.strip()}"
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:24]
 
 

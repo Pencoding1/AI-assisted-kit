@@ -42,6 +42,27 @@ class SfxCue(BaseModel):
     volume: float = Field(default=0.8, ge=0.0, le=2.0)
 
 
+class VoiceProfile(BaseModel):
+    """Fine-grained VieNeu synthesis, timbre blending, pause & mastering controls."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    temperature: float = Field(default=0.65, gt=0.05, le=1.5)
+    top_k: int = Field(default=20, ge=1, le=100)
+    top_p: float = Field(default=0.92, gt=0.1, le=1.0)
+    repetition_penalty: float = Field(default=1.2, ge=1.0, le=2.0)
+    max_chars: int = Field(default=140, ge=40, le=256)
+    pause_scale: float = Field(default=1.0, ge=0.3, le=2.5)
+    seed: int | None = None
+    use_ref_codes: bool = True
+    blend_voice_id: str | None = None
+    blend_alpha: float = Field(default=0.0, ge=0.0, le=1.0)
+    prosody_voice_id: str | None = None
+    denoise_output_mix: float = Field(default=0.5, ge=0.0, le=1.0)
+    pitch_semitones: float = Field(default=0.0, ge=-4.0, le=4.0)
+    fx_preset: Literal["none", "clean", "veritasium_drama", "warm_deep"] = "clean"
+
+
 class SceneSpec(BaseModel):
     """Single scene specification inside spec.yaml."""
 
@@ -55,6 +76,7 @@ class SceneSpec(BaseModel):
     voice_id: str | None = None
     rate: float = Field(default=1.0, gt=0.2, le=2.5)
     ref_audio: str | None = None
+    voice_profile: VoiceProfile | None = None
     transparent: bool = False
     spoken_text: str | None = None
     display_text: str | None = None
@@ -97,9 +119,10 @@ class ProjectSpec(BaseModel):
     schema_version: str = "1.0"
     video_id: str = Field(min_length=1)
     fps: Literal[30, 60] = 30
-    default_voice_id: str = "Thiện Minh"
+    default_voice_id: str = "Hải Đăng"
     default_rate: float = Field(default=1.0, gt=0.2, le=2.5)
     default_ref_audio: str | None = None
+    default_voice_profile: VoiceProfile = Field(default_factory=VoiceProfile)
     bgm_track_id: str | None = None
     scenes: list[SceneSpec] = Field(min_length=1)
 

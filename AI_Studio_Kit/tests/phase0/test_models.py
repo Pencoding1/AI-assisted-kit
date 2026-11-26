@@ -14,6 +14,7 @@ from core.schemas.models import (
     SceneSpec,
     Timeline,
     TimelineScene,
+    VoiceProfile,
     validate_with_questions,
 )
 
@@ -149,3 +150,17 @@ def test_caption_asset_and_timeline_models() -> None:
         ],
     )
     assert tl.total_frames == 90
+
+
+def test_voice_profile_defaults_and_bounds() -> None:
+    vp = VoiceProfile(
+        blend_voice_id="Thiền Tâm Đức",
+        blend_alpha=0.35,
+        pitch_semitones=-0.4,
+        fx_preset="veritasium_drama",
+    )
+    assert vp.denoise_output_mix == 0.5
+    with pytest.raises(ValueError):
+        VoiceProfile(blend_alpha=1.5)
+    with pytest.raises(ValueError):
+        VoiceProfile(fx_preset="unknown_fx")  # type: ignore[arg-type]

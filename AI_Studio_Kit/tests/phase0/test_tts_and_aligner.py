@@ -6,7 +6,9 @@ import json
 import wave
 from pathlib import Path
 
+from core.providers.tts.base import compute_tts_cache_key
 from core.providers.tts.mock_tts_adapter import MockTTSAdapter
+from core.providers.tts.vieneu_tts_adapter import build_ffmpeg_mastering_filter
 from core.providers.tts.whisper_aligner import (
     AsrWord,
     get_ffprobe_duration_ms,
@@ -99,3 +101,25 @@ def test_reconcile_words_with_english_terms_and_interpolation() -> None:
         assert prev.endMs <= curr.startMs
         assert curr.startMs <= curr.endMs <= 2000
         assert curr.timestampMs == (curr.startMs + curr.endMs) // 2
+
+
+def test_voice_profile_cache_key_and_mastering_filter() -> None:
+    k1 = compute_tts_cache_key(
+        "Xin chào", "Hải Đăng", 1.0, "vieneu-v3-turbo-enhanced", extra_params={"fx_preset": "none"}
+    )
+    k2 = compute_tts_cache_key(
+        "Xin chào",
+        "Hải Đăng",
+        1.0,
+        "vieneu-v3-turbo-enhanced",
+        extra_params={"fx_preset": "veritasium_drama"},
+    )
+    assert k1 != k2
+
+    filt = build_ffmpeg_mastering_filter(
+        rate=1.0, pitch_semitones=-0.5, fx_preset="veritasium_drama"
+    )
+    assert "asetrate=48000*" in filt
+    assert "atempo=" in filt
+    assert "afftdn=nf=-26" in filt
+    assert build_ffmpeg_mastering_filter(rate=1.0, pitch_semitones=0.0, fx_preset="none") == ""

@@ -1,0 +1,20 @@
+video_id: ep001_deep_cross_attention
+title: "DeepCrossAttention: Giải cứu trí nhớ tầng sâu của Transformer"
+status: draft
+content_tags:
+  - ai
+  - transformer
+  - deep-cross-attention
+  - residual-connection
+style_tags:
+  - veritasium-hook
+  - 3blue1brown-math
+  - 9x16
+tools:
+  - vieneu-v3-turbo-enhanced
+  - faster-whisper
+  - manim
+  - remotion
+references:
+  - https://research.google/blog/supercharging-transformer-residual-connections/
+  - https://arxiv.org/pdf/2502.06785

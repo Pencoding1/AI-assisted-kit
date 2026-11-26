@@ -1,0 +1,30 @@
+[project]
+name = "agent-first-9x16-video-pipeline"
+version = "0.1.0"
+description = "Agent-First Automated 9:16 Video Production Pipeline & Style Skill Library"
+requires-python = ">=3.11"
+dependencies = [
+    "manim",
+    "vieneu",
+    "onnxruntime",
+    "soundfile",
+    "faster-whisper",
+    "pydantic>=2.0",
+    "pyyaml",
+    "pillow",
+    "opencv-contrib-python-headless",
+    "python-dotenv",
+    "pytest",
+    "ruff",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]

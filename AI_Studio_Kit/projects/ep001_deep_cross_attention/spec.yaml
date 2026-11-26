@@ -1,0 +1,82 @@
+schema_version: "1.0"
+video_id: ep001_deep_cross_attention
+fps: 30
+default_voice_id: "Thiện Minh"
+default_rate: 1.0
+bgm_track_id: null
+scenes:
+  - scene_id: S1
+    timing_authority: audio
+    engine: remotion
+    style_ref: match_cut_anchor@v1
+    spoken_text: "Khi một mô hình Transformer chồng tới sáu mươi tầng, tín hiệu từ những tầng đầu tiên gần như bị nhấn chìm trong tiếng ồn. Tại sao lại như vậy?"
+    display_text: "Khi một mô hình Transformer chồng tới 60 tầng, tín hiệu từ những tầng đầu tiên gần như bị nhấn chìm trong tiếng ồn. Tại sao lại như vậy?"
+    padding_ms: 150
+    anchor_words:
+      - "Transformer"
+      - "60"
+      - "nhấn"
+    params:
+      hook: "information_dilution"
+
+  - scene_id: S2
+    timing_authority: audio
+    engine: manim
+    style_ref: manim_math_short@v1
+    spoken_text: "Trong kết nối phần dư truyền thống, mỗi tầng chỉ cộng thẳng đầu ra với đầu vào theo công thức x mới bằng x cũ cộng f x. Tất cả các tầng chia sẻ chung một đường cao tốc duy nhất với trọng số ngang nhau, gây ra hiện tượng pha loãng thông tin."
+    display_text: "Trong Residual truyền thống, mỗi tầng cộng thẳng x_{t+1} = x_t + f(x_t). Tất cả các tầng dùng chung một đường cao tốc với trọng số 1:1, gây hiện tượng pha loãng thông tin."
+    padding_ms: 150
+    anchor_words:
+      - "Residual"
+      - "pha"
+    params:
+      title: "Information Dilution"
+      formula_latex: "x_{t+1} = x_t + f(x_t)"
+      highlight_color: "#FF6B6B"
+      duration_sec: 12.0
+
+  - scene_id: S3
+    timing_authority: visual
+    duration_ms: 9500
+    overflow_policy: speed_up
+    engine: remotion
+    style_ref: match_cut_anchor@v1
+    spoken_text: "Nghiên cứu Deep Cross Attention của Google đã thay đổi hoàn toàn luật chơi. Thay vì cộng mù quáng, mỗi tầng được quyền tự truy vấn lại kho đầu ra của toàn bộ các tầng trước đó."
+    display_text: "DeepCrossAttention của Google Research thay đổi luật chơi: thay vì cộng mù quáng, mỗi tầng tự truy vấn kho đầu ra của toàn bộ các tầng trước."
+    padding_ms: 120
+    anchor_words:
+      - "DeepCrossAttention"
+      - "truy"
+    params:
+      cutIntervalFrames: 24
+      zoomScale: 1.15
+
+  - scene_id: S4
+    timing_authority: audio
+    engine: manim
+    style_ref: manim_math_short@v1
+    spoken_text: "Cơ chế chú ý chéo theo chiều sâu dùng truy vấn phụ thuộc dữ liệu đầu vào, giúp tầng sâu chọn lọc chính xác chi tiết cú pháp từ tầng hai và suy luận trừu tượng từ tầng hai mươi tư, với lượng tham số tăng thêm không đáng kể."
+    display_text: "Depth-Wise Cross-Attention dùng Query-Key-Value phụ thuộc đầu vào, giúp tầng sâu kéo chính xác chi tiết từ tầng 2 và suy luận từ tầng 24 mà gần như không tăng tham số."
+    padding_ms: 150
+    anchor_words:
+      - "Depth-Wise"
+      - "Query-Key-Value"
+    params:
+      title: "Depth-Wise Cross-Attention"
+      formula_latex: "\\text{Attn}(Q_t, K_{1:t}, V_{1:t})"
+      highlight_color: "#4ECDC4"
+      duration_sec: 13.0
+
+  - scene_id: S5
+    timing_authority: beat
+    beat_markers_ms: [0, 1500, 3000, 4500, 6500, 8500]
+    engine: remotion
+    style_ref: match_cut_anchor@v1
+    spoken_text: "Kết quả là tốc độ hội tụ nhanh gấp ba lần trên cùng ngân sách tính toán. Đôi khi bước nhảy vọt của trí tuệ nhân tạo không nằm ở ma trận lớn hơn, mà ở cách nối lại đường truyền giữa các tầng."
+    display_text: "Kết quả: hội tụ nhanh gấp 3x trên cùng compute! Đôi khi bước nhảy vọt AI không nằm ở ma trận lớn hơn, mà ở cách nối lại đường truyền giữa các tầng."
+    padding_ms: 150
+    anchor_words:
+      - "3x"
+      - "AI"
+    params:
+      speedup: "3x"

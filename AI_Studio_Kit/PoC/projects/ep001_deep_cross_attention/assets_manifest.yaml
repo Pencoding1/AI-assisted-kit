@@ -105,21 +105,6 @@ items:
     scale: 1.0
   original_relpath: media/assets/originals/ep001_deep_cross_attention/s3_c.png
   proxy_relpath: media/assets/proxies/ep001_deep_cross_attention/s3_c.jpg
-- asset_id: s3_d
-  scene_id: S3
-  candidate_label: S3:D
-  category: ai_generated
-  status: approved
-  source_url: local://procedural-editorial
-  license_type: cc0
-  width: 1080
-  height: 1920
-  anchor:
-    x: 0.5
-    y: 0.42
-    scale: 1.0
-  original_relpath: media/assets/originals/ep001_deep_cross_attention/s3_d.png
-  proxy_relpath: media/assets/proxies/ep001_deep_cross_attention/s3_d.jpg
 - asset_id: s5_a
   scene_id: S5
   candidate_label: S5:A
@@ -165,18 +150,3 @@ items:
     scale: 1.0
   original_relpath: media/assets/originals/ep001_deep_cross_attention/s5_c.png
   proxy_relpath: media/assets/proxies/ep001_deep_cross_attention/s5_c.jpg
-- asset_id: s5_d
-  scene_id: S5
-  candidate_label: S5:D
-  category: ai_generated
-  status: approved
-  source_url: local://procedural-editorial
-  license_type: cc0
-  width: 1080
-  height: 1920
-  anchor:
-    x: 0.5
-    y: 0.42
-    scale: 1.0
-  original_relpath: media/assets/originals/ep001_deep_cross_attention/s5_d.png
-  proxy_relpath: media/assets/proxies/ep001_deep_cross_attention/s5_d.jpg

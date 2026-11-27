@@ -8,10 +8,14 @@ from pathlib import Path
 import pytest
 import yaml
 
-from core.compiler.timeline_compiler import compile_timeline
+from core.compiler.timeline_compiler import (
+    compile_timeline,
+    resolve_asset_cue_frames,
+    resolve_manim_cue_times,
+)
 from core.providers.tts.base import compute_tts_cache_key, get_wav_duration_ms
 from core.providers.tts.mock_tts_adapter import MockTTSAdapter, _write_48k_pcm16_wav
-from core.schemas.models import CaptionItem, Timeline
+from core.schemas.models import CaptionItem, SceneSpec, Timeline
 
 VIDEO_ID = "ep_phase1"
 VOICE_ID = "Hải Đăng"
@@ -502,3 +506,43 @@ def test_t3_final_gate_missing_manifest(tmp_path: Path) -> None:
         compile_timeline(VIDEO_ID, tier="FINAL", repo_root=repo, media_root=media)
     assert "assets_manifest.yaml" in str(excinfo.value)
     _assert_no_outputs(repo, media)
+
+
+def test_word_synced_visual_beats_and_manim_cues() -> None:
+    captions = [
+        CaptionItem(text="Bạn", startMs=0, endMs=300),
+        CaptionItem(text="Và", startMs=2940, endMs=3200),
+        CaptionItem(text="Sai", startMs=5800, endMs=6100),
+        CaptionItem(text="Tại", startMs=9720, endMs=10000),
+        CaptionItem(text="Query-Key-Value", startMs=2200, endMs=2800),
+        CaptionItem(text="24", startMs=7320, endMs=7600),
+    ]
+    scene = SceneSpec(
+        scene_id="S1",
+        timing_authority="audio",
+        engine="remotion",
+        style_ref="match_cut_anchor@v1",
+        spoken_text="Bạn Và Sai Tại",
+        asset_ids=["s1_a", "s1_b", "s1_c", "s1_d"],
+        params={
+            "visual_beats": [
+                {"asset_id": "s1_a", "at_word": "Bạn"},
+                {"asset_id": "s1_b", "at_word": "Và"},
+                {"asset_id": "s1_c", "at_word": "Sai"},
+                {"asset_id": "s1_d", "at_word": "Tại"},
+            ],
+            "manim_cue_words": {
+                "qkv": "Query-Key-Value",
+                "layer24": "24",
+            },
+        },
+    )
+    cue_frames = resolve_asset_cue_frames(scene, captions, fps=24, duration_in_frames=264)
+    assert cue_frames == [
+        {"asset_id": "s1_a", "start_frame": 0},
+        {"asset_id": "s1_b", "start_frame": 71},
+        {"asset_id": "s1_c", "start_frame": 139},
+        {"asset_id": "s1_d", "start_frame": 233},
+    ]
+    cue_times = resolve_manim_cue_times(scene.params, captions)
+    assert cue_times == {"qkv": 2.2, "layer24": 7.32}

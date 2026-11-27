@@ -49,6 +49,15 @@ scenes:
     hook: information_dilution
     cutIntervalFrames: 48
     zoomScale: 1.12
+    visual_beats:
+    - asset_id: s1_a
+      at_word: Bạn
+    - asset_id: s1_b
+      at_word: Và
+    - asset_id: s1_c
+      at_word: Sai
+    - asset_id: s1_d
+      at_word: Tại
   asset_ids:
   - s1_a
   - s1_b
@@ -96,6 +105,10 @@ scenes:
     highlight_color: '#FF6B6B'
     duration_sec: 12.0
     diagram_mode: residual_dilution
+    manim_cue_words:
+      formula: x_{t+1}
+      highway: đường
+      dilute: pha
 - scene_id: S3
   timing_authority: visual
   duration_ms: 11200
@@ -118,11 +131,17 @@ scenes:
   params:
     cutIntervalFrames: 48
     zoomScale: 1.14
+    visual_beats:
+    - asset_id: s3_a
+      at_word: DeepCrossAttention
+    - asset_id: s3_b
+      at_word: thay
+    - asset_id: s3_c
+      at_word: mỗi
   asset_ids:
   - s3_a
   - s3_b
   - s3_c
-  - s3_d
   sfx_cues:
   - cue_id: s3_whoosh
     tag: whoosh
@@ -162,6 +181,11 @@ scenes:
     highlight_color: '#4ECDC4'
     duration_sec: 13.0
     diagram_mode: depth_cross_attention
+    manim_cue_words:
+      qkv: Query-Key-Value
+      layer2: '2'
+      layer24: '24'
+      params: không
 - scene_id: S5
   timing_authority: beat
   beat_markers_ms:
@@ -199,11 +223,17 @@ scenes:
     speedup: 3x
     cutIntervalFrames: 60
     zoomScale: 1.12
+    visual_beats:
+    - asset_id: s5_a
+      at_word: Kết
+    - asset_id: s5_b
+      at_word: Đôi
+    - asset_id: s5_c
+      at_word: mà
   asset_ids:
   - s5_a
   - s5_b
   - s5_c
-  - s5_d
   sfx_cues:
   - cue_id: s5_impact
     tag: impact

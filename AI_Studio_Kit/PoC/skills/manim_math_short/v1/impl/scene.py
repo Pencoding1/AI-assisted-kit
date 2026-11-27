@@ -20,6 +20,7 @@ from manim import (
     Arrow,
     Axes,
     Create,
+    CurvedArrow,
     FadeIn,
     Line,
     ParametricFunction,
@@ -102,22 +103,36 @@ def _layer_box(label: str, center: list[float], accent: str) -> VGroup:
     return VGroup(box, text).move_to(center)
 
 
-def _residual(accent: str) -> VGroup:
+def _wait_until(scene: Scene, target_sec: float, duration_sec: float) -> None:
+    """Wait until ``target_sec`` (capped safely before ``duration_sec``)."""
+    capped = min(max(0.0, target_sec), max(0.0, duration_sec - 0.15))
+    delta = capped - float(scene.renderer.time)
+    if delta > 0.05:
+        scene.wait(delta)
+
+
+def _residual_parts(accent: str) -> dict[str, VGroup]:
     """Four layers sharing one residual highway with equal 1:1 weights."""
     boxes = VGroup()
     for index in range(4):
-        center = [0.6, 3.7 - index * 1.0, 0.0]
+        center = [0.6, 3.45 - index * 0.95, 0.0]
         boxes.add(_layer_box(f"Tầng {index + 1}", center, accent))
 
+    formula_badge = _fit(
+        make_text("x[t+1] = x[t] + F(x[t])", font_size=22, color=COLOR_TEXT),
+        3.5,
+    )
+    formula_badge.move_to([0.6, 4.35, 0.0])
+
     highway = Line(
-        [-2.3, 4.35, 0.0],
+        [-2.3, 4.1, 0.0],
         [-2.3, -0.1, 0.0],
         color=accent,
         stroke_width=5,
     )
     arrows = VGroup()
     for index in range(4):
-        y_pos = 3.7 - index * 1.0
+        y_pos = 3.45 - index * 0.95
         arrow = Arrow(
             [-1.0, y_pos, 0.0],
             [-2.18, y_pos, 0.0],
@@ -137,51 +152,66 @@ def _residual(accent: str) -> VGroup:
 
     dilution = _fit(
         make_text("Tín hiệu loãng dần theo độ sâu", font_size=21, color=COLOR_DANGER),
+        3.4,
+    )
+    dilution.move_to([1.15, -1.75, 0.0])
+
+    return {
+        "boxes": boxes,
+        "formula": VGroup(formula_badge),
+        "highway": VGroup(highway, arrows, road_label),
+        "dilute": VGroup(dilution),
+    }
+
+
+def _depth_parts(accent: str) -> dict[str, VGroup]:
+    """Deep layer 60 issuing separate CurvedArrow queries to layer 2 and layer 24."""
+    labels = [
+        "Tầng 2 · Cú pháp",
+        "Tầng 12 · Ngữ nghĩa",
+        "Tầng 24 · Suy luận",
+        "Tầng 60 · Query Q(t)",
+    ]
+    boxes = VGroup()
+    for index, label in enumerate(labels):
+        center = [-0.35, 3.55 - index * 1.02, 0.0]
+        box_accent = accent if index == 3 else COLOR_MUTED
+        boxes.add(_layer_box(label, center, box_accent))
+
+    qkv_badge = _fit(
+        make_text("Q · K · V  Cross-Layer", font_size=22, color=accent),
         3.2,
     )
-    dilution.move_to([1.5, -1.9, 0.0])
+    qkv_badge.move_to([-0.35, 4.42, 0.0])
 
-    return VGroup(boxes, highway, arrows, road_label, dilution)
-
-
-def _depth(accent: str) -> VGroup:
-    """A deep layer issuing query arrows back into every shallower layer."""
-    boxes = VGroup()
-    for index in range(4):
-        center = [0.3, 3.7 - index * 1.0, 0.0]
-        box_accent = accent if index == 3 else COLOR_MUTED
-        boxes.add(_layer_box(f"Tầng {index + 1}", center, box_accent))
-
-    arrows = VGroup()
-    for index in range(3):
-        y_pos = 3.7 - index * 1.0
-        arrows.add(
-            Arrow(
-                [2.0, 0.7, 0.0],
-                [2.0, y_pos, 0.0],
-                buff=0.08,
-                color=accent,
-                stroke_width=2.6,
-                max_tip_length_to_length_ratio=0.12,
-            )
-        )
-
-    query_label = _fit(make_text("Q", font_size=24, color=accent), 0.8)
-    query_label.move_to([2.55, 0.15, 0.0])
-
-    key_value_label = _fit(
-        make_text("K · V", font_size=24, color=COLOR_TEXT),
-        1.4,
+    arrow_l2 = CurvedArrow(
+        [1.25, 0.49, 0.0],
+        [1.25, 3.55, 0.0],
+        angle=0.48,
+        color=accent,
+        stroke_width=3.2,
     )
-    key_value_label.move_to([2.5, 2.7, 0.0])
+    arrow_l24 = CurvedArrow(
+        [1.25, 0.49, 0.0],
+        [1.25, 1.51, 0.0],
+        angle=0.39,
+        color="#FFD166",
+        stroke_width=3.2,
+    )
 
     note = _fit(
-        make_text("Tầng sâu truy vấn lại toàn bộ tầng trước", font_size=21, color=accent),
-        4.6,
+        make_text("Truy xuất trực tiếp · Không tăng nhiều tham số", font_size=20, color=accent),
+        5.1,
     )
-    note.move_to([0.0, -1.9, 0.0])
+    note.move_to([-0.25, -1.55, 0.0])
 
-    return VGroup(boxes, arrows, query_label, key_value_label, note)
+    return {
+        "boxes": boxes,
+        "qkv": VGroup(qkv_badge),
+        "layer2": VGroup(arrow_l2),
+        "layer24": VGroup(arrow_l24),
+        "params": VGroup(note),
+    }
 
 
 def _convergence(accent: str) -> VGroup:
@@ -266,17 +296,70 @@ class MainScene(Scene):
 
         title = _title(title_text)
         caption = _caption(_MODE_CAPTIONS[mode], accent)
+        raw_cues = params.get("cue_times_sec")
+        cues: dict[str, float] = (
+            {str(k): float(v) for k, v in raw_cues.items()}
+            if isinstance(raw_cues, dict)
+            else {}
+        )
 
-        if mode == "residual_dilution":
-            diagram = _residual(accent)
+        if duration_sec < 4.0:
+            if mode == "residual_dilution":
+                parts = _residual_parts(accent)
+                diagram = VGroup(*parts.values())
+            elif mode == "depth_cross_attention":
+                parts = _depth_parts(accent)
+                diagram = VGroup(*parts.values())
+            else:
+                diagram = _convergence(accent)
+            self.play(FadeIn(title, shift=UP * 0.15), run_time=0.35)
+            self.play(Create(diagram), run_time=0.55)
+            self.play(FadeIn(caption, shift=UP * 0.1), run_time=0.3)
+        elif mode == "residual_dilution":
+            parts = _residual_parts(accent)
+            self.play(FadeIn(title, shift=UP * 0.15), run_time=0.35)
+            self.play(Create(parts["boxes"]), run_time=0.65)
+            _wait_until(self, cues.get("formula", 2.4), duration_sec)
+            self.play(FadeIn(parts["formula"], shift=UP * 0.1), run_time=0.45)
+            _wait_until(self, cues.get("highway", 5.8), duration_sec)
+            self.play(Create(parts["highway"]), run_time=0.7)
+            _wait_until(self, cues.get("dilute", 8.6), duration_sec)
+            self.play(
+                FadeIn(parts["dilute"], shift=UP * 0.1),
+                parts["boxes"][0].animate.set_opacity(0.35),
+                parts["boxes"][1].animate.set_opacity(0.5),
+                FadeIn(caption, shift=UP * 0.1),
+                run_time=0.55,
+            )
         elif mode == "depth_cross_attention":
-            diagram = _depth(accent)
+            parts = _depth_parts(accent)
+            self.play(FadeIn(title, shift=UP * 0.15), run_time=0.35)
+            self.play(Create(parts["boxes"]), run_time=0.65)
+            _wait_until(self, cues.get("qkv", 2.0), duration_sec)
+            self.play(FadeIn(parts["qkv"], shift=UP * 0.1), run_time=0.45)
+            _wait_until(self, cues.get("layer2", 5.6), duration_sec)
+            self.play(
+                Create(parts["layer2"]),
+                parts["boxes"][0].animate.set_color(accent),
+                run_time=0.55,
+            )
+            _wait_until(self, cues.get("layer24", 7.1), duration_sec)
+            self.play(
+                Create(parts["layer24"]),
+                parts["boxes"][2].animate.set_color("#FFD166"),
+                run_time=0.55,
+            )
+            _wait_until(self, cues.get("params", 8.1), duration_sec)
+            self.play(
+                FadeIn(parts["params"], shift=UP * 0.1),
+                FadeIn(caption, shift=UP * 0.1),
+                run_time=0.5,
+            )
         else:
             diagram = _convergence(accent)
-
-        self.play(FadeIn(title, shift=UP * 0.15), run_time=0.35)
-        self.play(Create(diagram), run_time=0.55)
-        self.play(FadeIn(caption, shift=UP * 0.1), run_time=0.3)
+            self.play(FadeIn(title, shift=UP * 0.15), run_time=0.35)
+            self.play(Create(diagram), run_time=0.55)
+            self.play(FadeIn(caption, shift=UP * 0.1), run_time=0.3)
 
         elapsed = self.renderer.time
         self.wait(max(0.1, duration_sec - elapsed))

@@ -41,6 +41,33 @@ export function computeAnchorTransform(
  * match_cut_anchor@v1 — Veritasium-style rapid image beats with a locked subject
  * anchor. Fully deterministic: every frame derives from the current frame index.
  */
+interface AssetCueFrame {
+  asset_id: string;
+  start_frame: number;
+}
+
+function parseAssetCueFrames(raw: unknown): AssetCueFrame[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  const result: AssetCueFrame[] = [];
+  for (const item of raw) {
+    if (
+      typeof item === "object" &&
+      item !== null &&
+      typeof (item as Record<string, unknown>)["asset_id"] === "string" &&
+      typeof (item as Record<string, unknown>)["start_frame"] === "number"
+    ) {
+      const rec = item as Record<string, unknown>;
+      result.push({
+        asset_id: rec["asset_id"] as string,
+        start_frame: Math.max(0, Math.floor(rec["start_frame"] as number)),
+      });
+    }
+  }
+  return result;
+}
+
 export const MatchCutAnchor: FC<SkillComponentProps> = ({ scene }) => {
   const frame = useCurrentFrame();
   const parsed = MatchCutAnchorParamsSchema.safeParse(scene.params);
@@ -49,15 +76,47 @@ export const MatchCutAnchor: FC<SkillComponentProps> = ({ scene }) => {
     : MatchCutAnchorParamsSchema.parse({});
   const { cutIntervalFrames, zoomScale } = params;
 
-  const cutIndex = Math.floor(frame / cutIntervalFrames);
   const assets = scene.assets;
-  const asset =
-    assets.length > 0 ? assets[cutIndex % assets.length] : undefined;
-  const localFrame = frame % cutIntervalFrames;
+  const cues = parseAssetCueFrames(scene.params?.["asset_cue_frames"]);
+
+  let asset = assets[0];
+  let localFrame = frame;
+  let segmentDuration = Math.max(1, cutIntervalFrames);
+
+  if (cues.length > 0 && assets.length > 0) {
+    let activeIdx = 0;
+    for (let i = 0; i < cues.length; i += 1) {
+      const cue = cues[i];
+      if (cue && cue.start_frame <= frame) {
+        activeIdx = i;
+      }
+    }
+    const activeCue = cues[activeIdx];
+    const nextCue = cues[activeIdx + 1];
+    if (activeCue) {
+      const matched = assets.find((item) => item.asset_id === activeCue.asset_id);
+      if (matched) {
+        asset = matched;
+      }
+      const segmentStart = activeCue.start_frame;
+      const segmentEnd = nextCue ? nextCue.start_frame : scene.duration_in_frames;
+      segmentDuration = Math.max(1, segmentEnd - segmentStart);
+      localFrame = Math.max(0, frame - segmentStart);
+    }
+  } else if (assets.length > 0) {
+    const clampedIndex = Math.min(
+      assets.length - 1,
+      Math.floor(frame / cutIntervalFrames),
+    );
+    asset = assets[clampedIndex];
+    const segmentStart = clampedIndex * cutIntervalFrames;
+    localFrame = Math.max(0, frame - segmentStart);
+  }
+
   const transform = computeAnchorTransform(
     asset?.anchor,
     localFrame,
-    cutIntervalFrames,
+    segmentDuration,
     zoomScale,
   );
 

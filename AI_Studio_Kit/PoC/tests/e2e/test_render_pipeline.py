@@ -319,12 +319,19 @@ def test_t1_asset_generation_idempotent_and_cache_cleanup(tmp_path: Path) -> Non
     )
 
     expected_ids = {
-        f"{scene_id.lower()}_{letter}"
-        for scene_id in ("S1", "S3", "S5")
-        for letter in ("a", "b", "c", "d")
+        "s1_a",
+        "s1_b",
+        "s1_c",
+        "s1_d",
+        "s3_a",
+        "s3_b",
+        "s3_c",
+        "s5_a",
+        "s5_b",
+        "s5_c",
     }
-    assert len(first_manifest.items) == 12
-    assert len(manifest.items) == 12
+    assert len(first_manifest.items) == 10
+    assert len(manifest.items) == 10
     assert {item.asset_id for item in manifest.items} == expected_ids
     assert [item.asset_id for item in first_manifest.items] == [
         item.asset_id for item in manifest.items
@@ -359,8 +366,8 @@ def test_t1_asset_generation_idempotent_and_cache_cleanup(tmp_path: Path) -> Non
 
     by_id = {scene.scene_id: scene for scene in after.scenes}
     assert by_id["S1"].asset_ids == ["s1_a", "s1_b", "s1_c", "s1_d"]
-    assert by_id["S3"].asset_ids == ["s3_a", "s3_b", "s3_c", "s3_d"]
-    assert by_id["S5"].asset_ids == ["s5_a", "s5_b", "s5_c", "s5_d"]
+    assert by_id["S3"].asset_ids == ["s3_a", "s3_b", "s3_c"]
+    assert by_id["S5"].asset_ids == ["s5_a", "s5_b", "s5_c"]
     assert by_id["S5"].beat_markers_ms == [0, 1800, 3600, 5400, 7200, 9000, 10800]
     assert by_id["S5"].overflow_policy == "speed_up"
     assert by_id["S2"].params["diagram_mode"] == "residual_dilution"

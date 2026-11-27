@@ -11,7 +11,7 @@ import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import yaml
 from dotenv import load_dotenv
@@ -245,13 +245,95 @@ def _speed_up_audio(
 
 
 def _find_word_start_ms(captions: list[CaptionItem], word: str) -> int | None:
+    return resolve_word_start_ms(captions, word)
+
+
+def resolve_word_start_ms(
+    captions: list[CaptionItem],
+    word: str,
+    min_ms: int = 0,
+) -> int | None:
+    """Return the first ``startMs`` (>= ``min_ms``) matching ``word``."""
     wanted = _normalize_word(word)
     if not wanted:
         return None
     for caption in captions:
-        if _normalize_word(caption.text) == wanted:
+        if caption.startMs >= min_ms and _normalize_word(caption.text) == wanted:
             return caption.startMs
+    if min_ms > 0:
+        for caption in captions:
+            if _normalize_word(caption.text) == wanted:
+                return caption.startMs
     return None
+
+
+def resolve_asset_cue_frames(
+    scene: SceneSpec,
+    captions: list[CaptionItem],
+    fps: int,
+    duration_in_frames: int,
+) -> list[dict[str, Any]] | None:
+    """Map ``scene.params['visual_beats']`` word cues to Remotion frame indices."""
+    raw_beats = scene.params.get("visual_beats")
+    if not isinstance(raw_beats, list) or not raw_beats:
+        return None
+
+    cues: list[dict[str, Any]] = []
+    last_ms = 0
+    total_beats = len(raw_beats)
+    for idx, beat in enumerate(raw_beats):
+        if isinstance(beat, dict):
+            asset_id = str(beat.get("asset_id") or "")
+            at_word = str(beat.get("at_word") or "").strip()
+            offset_ms = int(beat.get("offset_ms") or 0)
+        else:
+            asset_id = scene.asset_ids[idx] if idx < len(scene.asset_ids) else ""
+            at_word = str(beat).strip()
+            offset_ms = 0
+
+        if not asset_id:
+            continue
+
+        matched_ms = (
+            resolve_word_start_ms(captions, at_word, min_ms=last_ms)
+            if at_word
+            else None
+        )
+        if matched_ms is not None:
+            start_frame = round((matched_ms + offset_ms) * fps / 1000)
+            last_ms = max(last_ms, matched_ms + 1)
+        else:
+            start_frame = round(idx * duration_in_frames / max(1, total_beats))
+
+        start_frame = max(0, min(max(0, duration_in_frames - 1), start_frame))
+        cues.append({"asset_id": asset_id, "start_frame": start_frame})
+
+    if not cues:
+        return None
+    cues.sort(key=lambda item: int(item["start_frame"]))
+    return cues
+
+
+def resolve_manim_cue_times(
+    params: dict[str, Any],
+    captions: list[CaptionItem],
+) -> dict[str, float] | None:
+    """Resolve ``params['manim_cue_words']`` into ``{cue_key: seconds}``."""
+    raw_cues = params.get("manim_cue_words")
+    if not isinstance(raw_cues, dict) or not raw_cues:
+        return None
+
+    cue_times: dict[str, float] = {}
+    for key, word in raw_cues.items():
+        matched_ms = resolve_word_start_ms(captions, str(word).strip())
+        if matched_ms is not None:
+            cue_times[str(key)] = round(matched_ms / 1000.0, 3)
+    return cue_times or None
+
+
+def load_alignment_captions(alignment_path: Path) -> list[CaptionItem]:
+    """Public wrapper around ``_load_captions`` for pipeline pre-pass."""
+    return _load_captions(alignment_path)
 
 
 def _resolve_assets(
@@ -418,11 +500,22 @@ def _compile_scene(
 
     assets = _resolve_assets(scene, items_by_id, tier, media_root)
 
+    resolved_params = dict(scene.params)
+    if captions:
+        asset_cue_frames = resolve_asset_cue_frames(
+            scene, captions, fps, duration_in_frames
+        )
+        if asset_cue_frames is not None:
+            resolved_params["asset_cue_frames"] = asset_cue_frames
+        cue_times_sec = resolve_manim_cue_times(resolved_params, captions)
+        if cue_times_sec is not None:
+            resolved_params["cue_times_sec"] = cue_times_sec
+
     manim_clip_src: str | None = None
     if scene.engine == "manim" and resolve_manim:
         meta = get_cached_clip(
             style_ref=scene.style_ref,
-            params=scene.params,
+            params=resolved_params,
             tier=tier,
             fps=fps,
             transparent=scene.transparent,
@@ -450,7 +543,7 @@ def _compile_scene(
         assets=assets,
         manim_clip_src=manim_clip_src,
         sfx=sfx,
-        params=scene.params,
+        params=resolved_params,
     )
 
 

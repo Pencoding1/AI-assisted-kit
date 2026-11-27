@@ -45,7 +45,42 @@ SCENE_LABELS = {
     "S3": "THE MECHANISM",
     "S5": "THE RESULT",
 }
-SCENE_LETTERS = ("A", "B", "C", "D")
+SCENE_PLATE_LETTERS: dict[str, tuple[str, ...]] = {
+    "S1": ("A", "B", "C", "D"),
+    "S3": ("A", "B", "C"),
+    "S5": ("A", "B", "C"),
+}
+VISUAL_BEATS: dict[str, list[dict[str, object]]] = {
+    "S1": [
+        {"asset_id": "s1_a", "at_word": "Bạn"},
+        {"asset_id": "s1_b", "at_word": "Và"},
+        {"asset_id": "s1_c", "at_word": "Sai"},
+        {"asset_id": "s1_d", "at_word": "Tại"},
+    ],
+    "S3": [
+        {"asset_id": "s3_a", "at_word": "DeepCrossAttention"},
+        {"asset_id": "s3_b", "at_word": "thay"},
+        {"asset_id": "s3_c", "at_word": "mỗi"},
+    ],
+    "S5": [
+        {"asset_id": "s5_a", "at_word": "Kết"},
+        {"asset_id": "s5_b", "at_word": "Đôi"},
+        {"asset_id": "s5_c", "at_word": "mà"},
+    ],
+}
+MANIM_CUE_WORDS: dict[str, dict[str, str]] = {
+    "S2": {
+        "formula": "x_{t+1}",
+        "highway": "đường",
+        "dilute": "pha",
+    },
+    "S4": {
+        "qkv": "Query-Key-Value",
+        "layer2": "2",
+        "layer24": "24",
+        "params": "không",
+    },
+}
 
 SAMPLE_RATE = 48000
 BGM_DURATION_S = 65.0
@@ -270,63 +305,60 @@ def _draw_s3(
                 accent,
                 _scaled(6),
             )
-        _label(draw, (cx, cy - _scaled(350)), "DEEP CROSS", 88, TEXT, font_path)
-        _label(draw, (cx, cy - _scaled(260)), "ATTENTION", 88, accent, font_path)
+        _label(draw, (cx, cy - _scaled(350)), "DEEP CROSS", 84, TEXT, font_path)
+        _label(draw, (cx, cy - _scaled(260)), "ATTENTION", 84, accent, font_path)
         _label(
             draw,
-            (cx, cy + _scaled(380)),
-            "TRUY VẤN LẠI TOÀN BỘ TẦNG TRƯỚC",
-            30,
+            (cx, cy + _scaled(370)),
+            "GOOGLE RESEARCH · DEPTH-WISE",
+            32,
             MUTED,
             font_path,
         )
     elif index == 1:
-        nodes = {
-            "Q": (cx, cy - _scaled(230)),
-            "K": (cx - _scaled(260), cy + _scaled(150)),
-            "V": (cx + _scaled(260), cy + _scaled(150)),
-        }
-        for from_node, to_node in (("Q", "K"), ("Q", "V"), ("K", "V")):
-            _arrow(draw, nodes[from_node], nodes[to_node], DIM, _scaled(5))
-        for name, (nx, ny) in nodes.items():
-            draw.ellipse(
-                [nx - _scaled(92), ny - _scaled(92), nx + _scaled(92), ny + _scaled(92)],
-                fill=(15, 26, 38),
-                outline=accent,
-                width=_scaled(6),
-            )
-            _label(draw, (nx, ny), name, 92, TEXT, font_path)
-        _label(draw, (cx, cy + _scaled(340)), "Q · K · V", 56, accent, font_path)
-    elif index == 2:
+        draw.line(
+            [(width * 0.16, cy - _scaled(70)), (width * 0.84, cy - _scaled(70))],
+            fill=DIM,
+            width=_scaled(14),
+        )
+        draw.line(
+            [(cx - _scaled(110), cy - _scaled(180)), (cx + _scaled(110), cy + _scaled(40))],
+            fill=(255, 107, 107),
+            width=_scaled(16),
+        )
+        draw.line(
+            [(cx - _scaled(110), cy + _scaled(40)), (cx + _scaled(110), cy - _scaled(180))],
+            fill=(255, 107, 107),
+            width=_scaled(16),
+        )
+        _label(draw, (cx, cy - _scaled(300)), "THAY VÌ 1 ĐƯỜNG TRỤC", 54, TEXT, font_path)
+        _label(draw, (cx, cy + _scaled(190)), "TRUY VẤN TẦNG SÂU", 46, accent, font_path)
+    else:
         for row in range(4):
             y = cy + _scaled(260) - row * _scaled(150)
             draw.rounded_rectangle(
                 [cx - _scaled(300), y, cx + _scaled(300), y + _scaled(86)],
                 radius=_scaled(14),
                 fill=(15, 26, 38),
-                outline=DIM,
+                outline=accent if row == 0 else DIM,
                 width=_scaled(3),
             )
         _arrow(
             draw,
-            (cx + _scaled(330), cy + _scaled(700)),
-            (cx + _scaled(330), cy - _scaled(10)),
+            (cx + _scaled(330), cy + _scaled(310)),
+            (cx + _scaled(330), cy - _scaled(170)),
             accent,
             _scaled(8),
         )
-        _label(draw, (cx, cy - _scaled(320)), "QUERY THE DEPTH", 72, TEXT, font_path)
+        _label(draw, (cx, cy - _scaled(320)), "MỖI TẦNG SÂU", 72, TEXT, font_path)
         _label(
             draw,
             (cx, cy + _scaled(390)),
-            "KÉO CHI TIẾT TỪ TẦNG 2 · SUY LUẬN TẦNG 24",
-            28,
-            MUTED,
+            "CHỦ ĐỘNG QUÉT MỌI TẦNG TRƯỚC",
+            30,
+            accent,
             font_path,
         )
-    else:
-        _label(draw, (cx, cy), "DCA", 330, accent, font_path)
-        _label(draw, (cx, cy + _scaled(300)), "GOOGLE RESEARCH", 48, TEXT, font_path)
-        _label(draw, (cx, cy - _scaled(310)), "DEPTH-WISE", 60, MUTED, font_path)
 
 
 def _draw_s5(
@@ -340,7 +372,7 @@ def _draw_s5(
     cx, cy = width // 2, int(height * 0.42)
     if index == 0:
         left, right = width * 0.18, width * 0.82
-        top, bottom = cy - _scaled(300), cy + _scaled(300)
+        top, bottom = cy - _scaled(220), cy + _scaled(260)
         draw.line([(left, bottom), (right, bottom)], fill=DIM, width=_scaled(4))
         draw.line([(left, top), (left, bottom)], fill=DIM, width=_scaled(4))
         baseline: list[tuple[float, float]] = []
@@ -351,13 +383,9 @@ def _draw_s5(
             ours.append((x, bottom - (bottom - top) * 0.82 * math.exp(-3.2 * step / 79.0)))
         draw.line(baseline, fill=MUTED, width=_scaled(6))
         draw.line(ours, fill=accent, width=_scaled(9))
-        _label(draw, (cx, cy - _scaled(380)), "CONVERGENCE", 80, TEXT, font_path)
-        _label(draw, (cx, cy + _scaled(360)), "BASELINE", 32, MUTED, font_path)
-        _label(draw, (cx + _scaled(230), cy + _scaled(360)), "DCA", 32, accent, font_path)
+        _label(draw, (cx, cy - _scaled(350)), "3x NHANH HƠN", 84, accent, font_path)
+        _label(draw, (cx, cy + _scaled(340)), "HỘI TỤ CÙNG COMPUTE", 42, TEXT, font_path)
     elif index == 1:
-        _label(draw, (cx, cy), "3x", 400, accent, font_path)
-        _label(draw, (cx, cy + _scaled(320)), "HỘI TỤ NHANH HƠN", 58, TEXT, font_path)
-    elif index == 2:
         bar_x = cx - _scaled(360)
         draw.rounded_rectangle(
             [bar_x, cy - _scaled(120), bar_x + _scaled(720), cy - _scaled(20)],
@@ -373,8 +401,8 @@ def _draw_s5(
             outline=accent,
             width=_scaled(3),
         )
-        _label(draw, (cx, cy - _scaled(240)), "CÙNG COMPUTE", 64, TEXT, font_path)
-        _label(draw, (cx, cy + _scaled(250)), "BASELINE", 30, MUTED, font_path)
+        _label(draw, (cx, cy - _scaled(250)), "KHÔNG PHẢI LỚN HƠN", 56, TEXT, font_path)
+        _label(draw, (cx, cy + _scaled(260)), "BASELINE", 30, MUTED, font_path)
         _label(draw, (cx + _scaled(250), cy + _scaled(120)), "DCA", 34, accent, font_path)
     else:
         points: list[tuple[float, float]] = []
@@ -384,7 +412,7 @@ def _draw_s5(
             points.append((x, y))
         draw.line(points, fill=accent, width=_scaled(8), joint="curve")
         _label(draw, (cx, cy - _scaled(330)), "KẾT NỐI LẠI", 86, TEXT, font_path)
-        _label(draw, (cx, cy + _scaled(320)), "ĐƯỜNG TRUYỀN", 66, accent, font_path)
+        _label(draw, (cx, cy + _scaled(320)), "ĐƯỜNG TRUYỀN THÔNG TIN", 46, accent, font_path)
 
 
 _SCENE_DRAWERS = {"S1": _draw_s1, "S3": _draw_s3, "S5": _draw_s5}
@@ -413,7 +441,7 @@ def _generate_plates(repo_root: Path, media_root: Path) -> None:
         source_dir = Path(tmp_dir)
         for scene_id in ("S1", "S3", "S5"):
             files: list[Path] = []
-            for index, letter in enumerate(SCENE_LETTERS):
+            for index, letter in enumerate(SCENE_PLATE_LETTERS[scene_id]):
                 image = _render_plate(scene_id, index, font_path)
                 target = source_dir / f"{scene_id.lower()}_{letter.lower()}.png"
                 image.save(target, format="PNG")
@@ -428,7 +456,9 @@ def _generate_plates(repo_root: Path, media_root: Path) -> None:
             )
 
     picks = ",".join(
-        f"{scene_id}:{letter}" for scene_id in ("S1", "S3", "S5") for letter in SCENE_LETTERS
+        f"{scene_id}:{letter}"
+        for scene_id in ("S1", "S3", "S5")
+        for letter in SCENE_PLATE_LETTERS[scene_id]
     )
     manager.approve(VIDEO_ID, picks)
 
@@ -685,10 +715,12 @@ def _mutate_spec(repo_root: Path) -> None:
         scene_id = scene.get("scene_id")
         if scene_id in ("S1", "S3", "S5"):
             scene["asset_ids"] = [
-                f"{scene_id.lower()}_{letter.lower()}" for letter in SCENE_LETTERS
+                f"{scene_id.lower()}_{letter.lower()}"
+                for letter in SCENE_PLATE_LETTERS[scene_id]
             ]
             scene["sfx_cues"] = cues[scene_id]
             params = dict(scene.get("params") or {})
+            params["visual_beats"] = VISUAL_BEATS[scene_id]
             if scene_id == "S1":
                 params["cutIntervalFrames"] = 48
                 params["zoomScale"] = 1.12
@@ -702,10 +734,12 @@ def _mutate_spec(repo_root: Path) -> None:
         elif scene_id == "S2":
             params = dict(scene.get("params") or {})
             params["diagram_mode"] = "residual_dilution"
+            params["manim_cue_words"] = MANIM_CUE_WORDS["S2"]
             scene["params"] = params
         elif scene_id == "S4":
             params = dict(scene.get("params") or {})
             params["diagram_mode"] = "depth_cross_attention"
+            params["manim_cue_words"] = MANIM_CUE_WORDS["S4"]
             scene["params"] = params
 
         if scene_id == "S3":

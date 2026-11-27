@@ -22,7 +22,11 @@ from typing import Literal
 import yaml
 from dotenv import load_dotenv
 
-from core.compiler.timeline_compiler import compile_timeline
+from core.compiler.timeline_compiler import (
+    compile_timeline,
+    load_alignment_captions,
+    resolve_manim_cue_times,
+)
 from core.manim.cache_runner import render_manim_scene
 from core.providers.tts.base import compute_tts_cache_key, get_media_store_root
 from core.providers.tts.vieneu_tts_adapter import DEFAULT_MODEL_ID, VieneuTTSAdapter
@@ -593,9 +597,19 @@ def run_pipeline(
     for scene in spec.scenes:
         if scene.engine != "manim":
             continue
+        manim_params = dict(scene.params)
+        if "manim_cue_words" in manim_params and scene.spoken_text:
+            wav_path = _resolved_audio_path(spec, scene, repo_root, resolved_media)
+            if wav_path is not None:
+                align_path = wav_path.parent / "alignment.json"
+                if align_path.is_file():
+                    captions = load_alignment_captions(align_path)
+                    cue_times_sec = resolve_manim_cue_times(manim_params, captions)
+                    if cue_times_sec is not None:
+                        manim_params["cue_times_sec"] = cue_times_sec
         render_manim_scene(
             style_ref=scene.style_ref,
-            params=scene.params,
+            params=manim_params,
             tier=tier,
             fps=spec.fps,
             transparent=scene.transparent,

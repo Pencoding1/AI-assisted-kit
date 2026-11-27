@@ -1,0 +1,11 @@
+style_id: manim_math_short
+version: 1
+engine: manim
+status: pinned
+title: "Manim Math Short — 3Blue1Brown Vertical"
+tags:
+  - 3blue1brown-math
+  - manim
+  - vertical
+  - 9x16
+params_schema_path: "skills/manim_math_short/v1/schema.ts"

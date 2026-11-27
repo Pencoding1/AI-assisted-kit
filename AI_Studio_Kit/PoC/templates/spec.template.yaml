@@ -1,0 +1,49 @@
+# Template: projects/<video_id>/spec.yaml
+# Validated directly against core.schemas.models.ProjectSpec (extra="forbid").
+# Replace every <placeholder>; keep only keys documented by the schema.
+schema_version: "1.0"
+video_id: "<video_id>"
+fps: 30
+default_voice_id: "Hải Đăng"
+default_rate: 1.0
+default_ref_audio: null
+default_voice_profile:
+  temperature: 0.65
+  top_k: 20
+  top_p: 0.92
+  repetition_penalty: 1.2
+  max_chars: 140
+  pause_scale: 1.0
+  seed: null
+  use_ref_codes: true
+  blend_voice_id: null
+  blend_alpha: 0.0
+  prosody_voice_id: null
+  denoise_output_mix: 0.5
+  pitch_semitones: 0.0
+  fx_preset: clean
+bgm_track_id: null
+scenes:
+  - scene_id: S1
+    timing_authority: audio
+    overflow_policy: fail
+    engine: remotion
+    style_ref: match_cut_anchor@v1
+    voice_id: null
+    rate: 1.0
+    ref_audio: null
+    voice_profile: null
+    transparent: false
+    spoken_text: "Câu thoại mẫu có dấu tiếng Việt: ế ộ ử ặ."
+    display_text: "Câu hiển thị mẫu."
+    padding_ms: 150
+    duration_ms: null
+    beat_markers_ms: []
+    anchor_words:
+      - "mẫu"
+    asset_ids: []
+    sfx_cues: []
+    params:
+      cutIntervalFrames: 24
+      zoomScale: 1.15
+      ease: easeOut

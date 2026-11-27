@@ -1,0 +1,14 @@
+updated_at: '2026-11-27T00:30:42.814443+00:00'
+entries:
+- id: ep001_deep_cross_attention
+  title: 'DeepCrossAttention: Giải cứu trí nhớ tầng sâu của Transformer'
+  status: draft
+  tags:
+  - 3blue1brown-math
+  - 9x16
+  - ai
+  - deep-cross-attention
+  - residual-connection
+  - transformer
+  - veritasium-hook
+  path: projects/ep001_deep_cross_attention/meta.yaml

@@ -1,0 +1,9 @@
+# Template: projects/<video_id>/meta.yaml
+# Validated directly against core.schemas.models.ProjectMeta (extra="forbid").
+video_id: "<video_id>"
+title: "<Human readable project title>"
+status: idea
+content_tags: []
+style_tags: []
+tools: []
+references: []

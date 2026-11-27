@@ -1,0 +1,11 @@
+style_id: match_cut_anchor
+version: 1
+engine: remotion
+status: pinned
+title: "Match-Cut Anchor — Veritasium Hook"
+tags:
+  - veritasium-hook
+  - match-cut
+  - remotion
+  - 9x16
+params_schema_path: "skills/match_cut_anchor/v1/schema.ts"

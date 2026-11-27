@@ -1,0 +1,9 @@
+# Template: skills/<style_id>/v<N>/meta.yaml
+# Validated directly against core.schemas.models.SkillMeta (extra="forbid").
+style_id: "<style_id>"
+version: 1
+engine: remotion
+status: draft
+title: "<Human readable skill title>"
+tags: []
+params_schema_path: null

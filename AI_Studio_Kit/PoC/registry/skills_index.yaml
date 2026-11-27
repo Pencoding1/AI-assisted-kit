@@ -1,0 +1,20 @@
+updated_at: '2026-11-27T00:30:42.814443+00:00'
+entries:
+- id: manim_math_short@v1
+  title: Manim Math Short — 3Blue1Brown Vertical
+  status: pinned
+  tags:
+  - 3blue1brown-math
+  - 9x16
+  - manim
+  - vertical
+  path: skills/manim_math_short/v1/meta.yaml
+- id: match_cut_anchor@v1
+  title: Match-Cut Anchor — Veritasium Hook
+  status: pinned
+  tags:
+  - 9x16
+  - match-cut
+  - remotion
+  - veritasium-hook
+  path: skills/match_cut_anchor/v1/meta.yaml

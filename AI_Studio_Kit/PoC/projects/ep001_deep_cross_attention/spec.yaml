@@ -1,0 +1,223 @@
+schema_version: '1.0'
+video_id: ep001_deep_cross_attention
+fps: 30
+default_voice_id: Hải Đăng
+default_rate: 1.0
+default_voice_profile:
+  temperature: 0.66
+  top_k: 20
+  top_p: 0.92
+  repetition_penalty: 1.2
+  max_chars: 115
+  pause_scale: 1.12
+  seed: 42
+  use_ref_codes: true
+  denoise_output_mix: 0.55
+  pitch_semitones: -0.35
+  fx_preset: veritasium_drama
+bgm_track_id: bgm_veritasium_pulse
+scenes:
+- scene_id: S1
+  timing_authority: audio
+  engine: remotion
+  style_ref: match_cut_anchor@v1
+  voice_profile:
+    temperature: 0.68
+    max_chars: 105
+    pause_scale: 1.2
+    seed: 42
+    denoise_output_mix: 0.55
+    pitch_semitones: -0.4
+    fx_preset: veritasium_drama
+  spoken_text: 'Bạn chồng sáu mươi tầng Transformer lên nhau.
+
+
+    Và nghĩ rằng mô hình sẽ thông minh hơn?
+
+
+    Sai lầm. Tín hiệu từ những tầng đầu tiên đang bị nhấn chìm trong tiếng ồn. Tại
+    sao lại như vậy?'
+  display_text: Bạn chồng 60 tầng Transformer lên nhau. Và nghĩ rằng mô hình sẽ thông
+    minh hơn? Sai lầm. Tín hiệu từ những tầng đầu tiên đang bị nhấn chìm trong tiếng
+    ồn. Tại sao lại như vậy?
+  padding_ms: 150
+  anchor_words:
+  - Transformer
+  - '60'
+  - nhấn
+  params:
+    hook: information_dilution
+    cutIntervalFrames: 48
+    zoomScale: 1.12
+  asset_ids:
+  - s1_a
+  - s1_b
+  - s1_c
+  - s1_d
+  sfx_cues:
+  - cue_id: s1_whoosh
+    tag: whoosh
+    at_word: Transformer
+    offset_ms: 0
+    volume: 0.65
+  - cue_id: s1_impact
+    tag: impact
+    at_word: '60'
+    offset_ms: 0
+    volume: 0.7
+- scene_id: S2
+  timing_authority: audio
+  engine: manim
+  style_ref: manim_math_short@v1
+  voice_profile:
+    temperature: 0.6
+    max_chars: 120
+    pause_scale: 1.05
+    seed: 42
+    denoise_output_mix: 0.55
+    pitch_semitones: -0.25
+    fx_preset: veritasium_drama
+  spoken_text: 'Trong kết nối phần dư truyền thống, mỗi tầng cộng thẳng x mới bằng
+    x cũ cộng f x.
+
+
+    Tất cả các tầng dùng chung một đường cao tốc với trọng số ngang nhau, gây ra hiện
+    tượng pha loãng thông tin.'
+  display_text: Trong Residual truyền thống, mỗi tầng cộng thẳng x_{t+1} = x_t + f(x_t).
+    Tất cả các tầng dùng chung một đường cao tốc với trọng số 1:1, gây hiện tượng
+    pha loãng thông tin.
+  padding_ms: 150
+  anchor_words:
+  - Residual
+  - pha
+  params:
+    title: Information Dilution
+    formula_latex: x_{t+1} = x_t + f(x_t)
+    highlight_color: '#FF6B6B'
+    duration_sec: 12.0
+    diagram_mode: residual_dilution
+- scene_id: S3
+  timing_authority: visual
+  duration_ms: 11200
+  overflow_policy: speed_up
+  engine: remotion
+  style_ref: match_cut_anchor@v1
+  rate: 1.04
+  spoken_text: 'Nghiên cứu Deep Cross Attention của Google đã thay đổi hoàn toàn luật
+    chơi.
+
+
+    Thay vì cộng mù quáng, mỗi tầng được quyền tự truy vấn lại kho đầu ra của toàn
+    bộ các tầng trước.'
+  display_text: 'DeepCrossAttention của Google Research thay đổi luật chơi: thay vì
+    cộng mù quáng, mỗi tầng tự truy vấn kho đầu ra của toàn bộ các tầng trước.'
+  padding_ms: 120
+  anchor_words:
+  - DeepCrossAttention
+  - truy
+  params:
+    cutIntervalFrames: 48
+    zoomScale: 1.14
+  asset_ids:
+  - s3_a
+  - s3_b
+  - s3_c
+  - s3_d
+  sfx_cues:
+  - cue_id: s3_whoosh
+    tag: whoosh
+    at_word: DeepCrossAttention
+    offset_ms: 0
+    volume: 0.7
+  - cue_id: s3_tick
+    tag: data_tick
+    at_word: truy
+    offset_ms: 120
+    volume: 0.5
+- scene_id: S4
+  timing_authority: audio
+  engine: manim
+  style_ref: manim_math_short@v1
+  voice_profile:
+    temperature: 0.6
+    max_chars: 120
+    pause_scale: 1.05
+    seed: 42
+    denoise_output_mix: 0.55
+    pitch_semitones: -0.25
+    fx_preset: veritasium_drama
+  spoken_text: Cơ chế chú ý chéo theo chiều sâu dùng truy vấn phụ thuộc đầu vào, giúp
+    tầng sâu kéo chính xác chi tiết từ tầng hai và suy luận từ tầng hai mươi tư, với
+    lượng tham số tăng thêm không đáng kể.
+  display_text: Depth-Wise Cross-Attention dùng Query-Key-Value phụ thuộc đầu vào,
+    giúp tầng sâu kéo chính xác chi tiết từ tầng 2 và suy luận từ tầng 24 mà gần như
+    không tăng tham số.
+  padding_ms: 150
+  anchor_words:
+  - Depth-Wise
+  - Query-Key-Value
+  params:
+    title: Depth-Wise Cross-Attention
+    formula_latex: \text{Attn}(Q_t, K_{1:t}, V_{1:t})
+    highlight_color: '#4ECDC4'
+    duration_sec: 13.0
+    diagram_mode: depth_cross_attention
+- scene_id: S5
+  timing_authority: beat
+  beat_markers_ms:
+  - 0
+  - 1800
+  - 3600
+  - 5400
+  - 7200
+  - 9000
+  - 10800
+  engine: remotion
+  style_ref: match_cut_anchor@v1
+  rate: 1.04
+  voice_profile:
+    temperature: 0.66
+    max_chars: 105
+    pause_scale: 1.15
+    seed: 42
+    denoise_output_mix: 0.55
+    pitch_semitones: -0.35
+    fx_preset: veritasium_drama
+  spoken_text: 'Kết quả là tốc độ hội tụ nhanh gấp ba lần trên cùng ngân sách tính
+    toán.
+
+
+    Đôi khi, bước nhảy vọt của trí tuệ nhân tạo không nằm ở ma trận lớn hơn, mà ở
+    cách nối lại đường truyền giữa các tầng.'
+  display_text: 'Kết quả: hội tụ nhanh gấp 3x trên cùng compute! Đôi khi bước nhảy
+    vọt AI không nằm ở ma trận lớn hơn, mà ở cách nối lại đường truyền giữa các tầng.'
+  padding_ms: 150
+  anchor_words:
+  - 3x
+  - AI
+  params:
+    speedup: 3x
+    cutIntervalFrames: 60
+    zoomScale: 1.12
+  asset_ids:
+  - s5_a
+  - s5_b
+  - s5_c
+  - s5_d
+  sfx_cues:
+  - cue_id: s5_impact
+    tag: impact
+    at_word: 3x
+    offset_ms: 0
+    volume: 0.75
+  - cue_id: s5_pop
+    tag: pop
+    at_word: 3x
+    offset_ms: 360
+    volume: 0.6
+  - cue_id: s5_tick
+    tag: data_tick
+    at_word: AI
+    offset_ms: 0
+    volume: 0.5
+  overflow_policy: speed_up
